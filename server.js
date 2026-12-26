@@ -48,9 +48,14 @@ CREATE TABLE IF NOT EXISTS app_meta (
 CREATE TABLE IF NOT EXISTS diaries (
  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
  data_json TEXT NOT NULL,
- updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ revision INTEGER NOT NULL DEFAULT 0
 );
 `);
+// Migrate databases created by releases before optimistic sync revisions.
+if (!db.pragma('table_info(diaries)').some(column => column.name === 'revision')) {
+ db.exec('ALTER TABLE diaries ADD COLUMN revision INTEGER NOT NULL DEFAULT 0');
+}
 
 // Stable VAPID credentials are generated once and persisted in SQLite.
 let vapid = db.prepare("SELECT value FROM app_meta WHERE key='vapid'").get();
@@ -104,7 +109,10 @@ app.use((req, _res, next) => {
  const raw = req.headers.cookie || '';
  for (const part of raw.split(';')) {
   const idx = part.indexOf('=');
-  if (idx > 0) req.cookies[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+  if (idx > 0) {
+   try { req.cookies[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim()); }
+   catch { /* Ignore malformed cookie values instead of failing the request. */ }
+  }
  }
  next();
 });
@@ -163,24 +171,47 @@ app.post('/api/auth/logout', (req, res) => {
 });
 
 app.get('/api/sync', auth, (req, res) => {
- const row = db.prepare('SELECT data_json,updated_at FROM diaries WHERE user_id=?').get(req.user.id);
- if (!row) return res.json({ data: null, updatedAt: null });
- try { res.json({ data: JSON.parse(row.data_json), updatedAt: row.updated_at }); }
+ const row = db.prepare('SELECT data_json,updated_at,revision FROM diaries WHERE user_id=?').get(req.user.id);
+ if (!row) return res.json({ userId: req.user.id, data: null, updatedAt: null, revision: 0 });
+ try { res.json({ userId: req.user.id, data: JSON.parse(row.data_json), updatedAt: row.updated_at, revision: row.revision }); }
  catch { res.status(500).json({ error: 'Не удалось прочитать данные аккаунта.' }); }
 });
 
 app.put('/api/sync', auth, (req, res) => {
+ if (req.body?.userId !== undefined && Number(req.body.userId) !== req.user.id)
+  return res.status(403).json({ error: 'Сессия принадлежит другому аккаунту. Обновите страницу.', code: 'ACCOUNT_MISMATCH' });
  const data = req.body?.data;
  if (!data || typeof data !== 'object' || Array.isArray(data) || !Array.isArray(data.events))
   return res.status(400).json({ error: 'Формат данных ежедневника не распознан.' });
+ const hasBaseRevision = req.body?.baseRevision !== undefined;
+ const baseRevision = req.body?.baseRevision;
+ if (hasBaseRevision && (!Number.isInteger(baseRevision) || baseRevision < 0))
+  return res.status(400).json({ error: 'Некорректная версия данных для синхронизации.' });
  const json = JSON.stringify(data);
  if (Buffer.byteLength(json, 'utf8') > 900 * 1024)
   return res.status(413).json({ error: 'Резервная копия слишком большая.' });
  const now = new Date().toISOString();
- db.prepare(`INSERT INTO diaries(user_id,data_json,updated_at) VALUES(?,?,?)
-  ON CONFLICT(user_id) DO UPDATE SET data_json=excluded.data_json,updated_at=excluded.updated_at`)
-  .run(req.user.id, json, now);
- res.json({ ok: true, updatedAt: now });
+ const save = db.transaction(() => {
+  const current = db.prepare('SELECT data_json,updated_at,revision FROM diaries WHERE user_id=?').get(req.user.id);
+  const currentRevision = current?.revision ?? 0;
+  // A client that knows which revision it edited gets a conflict instead of overwriting newer data.
+  // Requests without baseRevision keep backwards compatibility with older cached clients.
+  if (hasBaseRevision && baseRevision !== currentRevision) return { conflict: true, current };
+  const nextRevision = currentRevision + 1;
+  if (current) db.prepare('UPDATE diaries SET data_json=?,updated_at=?,revision=? WHERE user_id=?').run(json, now, nextRevision, req.user.id);
+  else db.prepare('INSERT INTO diaries(user_id,data_json,updated_at,revision) VALUES(?,?,?,?)').run(req.user.id, json, now, nextRevision);
+  return { conflict: false, currentRevision: nextRevision };
+ });
+ const result = save();
+ if (result.conflict) {
+  let currentData = null;
+  if (result.current) { try { currentData = JSON.parse(result.current.data_json); } catch {} }
+  return res.status(409).json({
+   error: 'Данные уже изменились на другом устройстве. Синхронизация повторится автоматически.',
+   code: 'SYNC_CONFLICT', data: currentData, updatedAt: result.current?.updated_at || null, revision: result.current?.revision ?? 0
+  });
+ }
+ res.json({ ok: true, updatedAt: now, revision: result.currentRevision });
 });
 
 

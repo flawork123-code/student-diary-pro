@@ -1,8 +1,8 @@
 {
   "name": "student-diary-pro",
-  "version": "20.0.1",
+  "version": "20.1.0",
   "private": true,
-  "description": "Student Diary Pro stages 12–20 with startup watchdog and bounded API requests",
+  "description": "Student Diary Pro with account-isolated, revision-safe multi-device synchronization, startup watchdog and bounded API requests",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
