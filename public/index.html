@@ -762,7 +762,7 @@ tasks = Array.isArray(tasks) ? tasks.filter(x=>x&&x.title&&['todo','doing','done
 timetableSlots = Array.isArray(timetableSlots) ? timetableSlots.filter(x=>x&&x.title&&Number.isInteger(Number(x.day))&&Number(x.day)>=0&&Number(x.day)<=6) : [];
 semesterGoals = Array.isArray(semesterGoals) ? semesterGoals.filter(x=>x&&x.title) : [];
 studentProfile = studentProfile&&typeof studentProfile==='object'?studentProfile:{};
-const persistStage4=()=>{
+let persistStage4=()=>{
   localStorage.setItem(STAGE4.tasksKey,JSON.stringify(tasks));
   localStorage.setItem(STAGE4.slotsKey,JSON.stringify(timetableSlots));
   localStorage.setItem(STAGE4.goalsKey,JSON.stringify(semesterGoals));
