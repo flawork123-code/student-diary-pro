@@ -1,0 +1,22 @@
+{
+  "name": "student-diary-pro",
+  "version": "20.0.1",
+  "private": true,
+  "description": "Student Diary Pro stages 12–20 with startup watchdog and bounded API requests",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node --check server.js && node --check public/sw.js && node scripts/check-frontend.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "web-push": "^3.6.7"
+  }
+}
