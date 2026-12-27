@@ -1,4 +1,4 @@
-const CACHE_NAME='student-diary-shell-v27';
+const CACHE_NAME='student-diary-shell-v28';
 const APP_SHELL=['/','/manifest.webmanifest','/icons/icon.svg','/icons/icon-192.png','/icons/icon-512.png','/icons/maskable-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(APP_SHELL))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('student-diary-shell-')&&k!==CACHE_NAME).map(k=>caches.delete(k)));await self.clients.claim();})()));

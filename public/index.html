@@ -375,6 +375,27 @@ body.dark .list-modal-head{background:linear-gradient(135deg,#1b2540 0%,#151f36 
  .list-open-btn.compact .list-open-icon{width:27px;height:27px;font-size:12px}
  .list-open-btn.compact .list-open-text small{font-size:9px}
 }
+
+/* Calendar counters and journal reconciliation: completed vs upcoming lessons. */
+.stats{grid-template-columns:repeat(5,minmax(0,1fr))}
+.stats .stat:nth-child(2) .stat-icon{background:#e8f8f2;color:#1ca982}
+.stats .stat:nth-child(3) .stat-icon{background:#eaf2ff;color:#3f7bd9}
+.stats .stat:nth-child(4) .stat-icon{background:#fff0f1;color:#e65d72}
+.stats .stat:nth-child(5) .stat-icon{background:#fff6e6;color:#c58a27}
+.stats .stat:nth-child(2):after{background:#e8f8f2}
+.stats .stat:nth-child(3):after{background:#eaf2ff}
+.stats .stat:nth-child(4):after{background:#fff0f1}
+.stats .stat:nth-child(5):after{background:#fff6e6}
+.dark .stats .stat:nth-child(2) .stat-icon{background:#173d36;color:#76ddba}
+.dark .stats .stat:nth-child(3) .stat-icon{background:#1d3352;color:#82b9ff}
+.dark .stats .stat:nth-child(4) .stat-icon{background:#492631;color:#ff9eac}
+.dark .stats .stat:nth-child(5) .stat-icon{background:#49391e;color:#f2c979}
+.stats .stat-top span:first-child{line-height:1.25}
+.ta-note{display:block;margin:10px 0 0;padding:9px 11px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--muted);font-size:10px;line-height:1.5}
+.ta-note[hidden]{display:none}
+.task-card .task-copy-note{display:inline-block;margin-top:7px;padding:3px 7px;border:1px solid var(--line);border-radius:7px;background:var(--panel2);font-size:9px;line-height:1.4;color:var(--muted);white-space:normal}
+@media(max-width:1120px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats .stat:first-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -431,15 +452,16 @@ body.dark .list-modal-head{background:linear-gradient(135deg,#1b2540 0%,#151f36 
   <div class="countdown"><strong id="countValue">—</strong><span id="countLabel">до ближайшего события</span></div>
 </section>
 <section class="stats" id="stats">
-  <button class="stat" data-filter=""><div class="stat-top"><span>Все записи</span><span class="stat-icon">▦</span></div><div class="stat-value" id="totalStat">0</div></button>
-  <button class="stat" data-filter="Занятие"><div class="stat-top"><span>Занятия</span><span class="stat-icon">●</span></div><div class="stat-value" id="lessonStat">0</div></button>
-  <button class="stat" data-filter="Экзамен"><div class="stat-top"><span>Экзамены</span><span class="stat-icon">◆</span></div><div class="stat-value" id="examStat">0</div></button>
-  <button class="stat" data-filter="Заметка"><div class="stat-top"><span>Заметки</span><span class="stat-icon">✎</span></div><div class="stat-value" id="noteStat">0</div></button>
+  <button class="stat" data-filter="" title="Все записи календаря, включая прошедшие и предстоящие"><div class="stat-top"><span>Все записи</span><span class="stat-icon">▦</span></div><div class="stat-value" id="totalStat">0</div></button>
+  <button class="stat" data-filter="lesson-past" title="Занятия, которые уже прошли"><div class="stat-top"><span>Проведено занятий</span><span class="stat-icon">✓</span></div><div class="stat-value" id="pastLessonStat">0</div></button>
+  <button class="stat" data-filter="lesson-future" title="Занятия, которые ещё предстоят"><div class="stat-top"><span>Предстоит занятий</span><span class="stat-icon">◷</span></div><div class="stat-value" id="upcomingLessonStat">0</div></button>
+  <button class="stat" data-filter="Экзамен" title="Экзамены в календаре"><div class="stat-top"><span>Экзамены</span><span class="stat-icon">◆</span></div><div class="stat-value" id="examStat">0</div></button>
+  <button class="stat" data-filter="Заметка" title="Заметки в календаре"><div class="stat-top"><span>Заметки</span><span class="stat-icon">✎</span></div><div class="stat-value" id="noteStat">0</div></button>
 </section>
 <section class="toolbar">
   <div class="search"><input class="field" id="search" placeholder="Поиск по названию и описанию…"></div>
   <select class="field" id="typeFilter" aria-label="Фильтр по типу"><option value="">Все типы</option><option>Занятие</option><option>Экзамен</option><option>Заметка</option></select>
-  <select class="field" id="sort" aria-label="Сортировка"><option value="asc">Сначала ближайшие</option><option value="desc">Сначала дальние</option><option value="title">По названию</option><option value="type">По типу</option></select>
+  <select class="field" id="sort" aria-label="Сортировка"><option value="nearest">Сначала ближайшие</option><option value="asc">Сначала старые</option><option value="desc">Сначала новые</option><option value="title">По названию</option><option value="type">По типу</option></select>
   <button class="btn" id="exportBtn">↓ Экспорт</button>
   <button class="btn" id="importBtn">↑ Импорт</button><input id="importFile" type="file" accept=".json,.txt" hidden>
   <button class="btn" id="logBtn">◷ Журнал</button>
@@ -654,6 +676,7 @@ body.dark .list-modal-head{background:linear-gradient(135deg,#1b2540 0%,#151f36 
       <h3>Данные из журнала</h3>
       <p class="s9-muted">Импортируются занятия и экзамены в календарь, недельная сетка, домашние задания и лабораторные в задачи, оценки и профиль. Оценки с 31 августа 2024 приходят уже по 5-балльной шкале, более старые баллы 1–12 переводятся в 5-балльную. Исходный балл сохраняется в примечании.</p>
       <div class="s12-kpis" id="taStats"><div><b>—</b><span>Нет данных</span></div></div>
+      <small class="ta-note" id="taNote" hidden></small>
       <small class="s12-status" id="taLastSync">Синхронизация ещё не выполнялась.</small>
       <div class="s12-checks" id="taWarnings"></div>
       <div class="s12-actions"><button class="btn" type="button" id="taExport" disabled>Скачать данные журнала (JSON)</button></div>
@@ -810,11 +833,23 @@ function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':
 function localInputValue(date){const d=new Date(date);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);}
 function formatDate(value){return new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));}
 function typeClass(type){return type==='Экзамен'?'exam':type==='Занятие'?'lesson':'note';}
+function dayStartMs(value=Date.now()){const d=new Date(value);d.setHours(0,0,0,0);return d.getTime();}
+function eventFilterLabel(filter){return filter==='lesson-past'?'проведённые занятия':filter==='lesson-future'?'предстоящие занятия':filter;}
+function eventMatchesFilter(event,filter,startOfDay){
+  if(!filter)return true;
+  if(filter==='lesson-past')return event.type==='Занятие'&&new Date(event.date).getTime()<startOfDay;
+  if(filter==='lesson-future')return event.type==='Занятие'&&new Date(event.date).getTime()>=startOfDay;
+  return event.type===filter;
+}
 function openModal(id){$(id).classList.add('open');const focus=$(id).querySelector('input:not([type=hidden]),button,textarea,select');if(focus)setTimeout(()=>focus.focus(),30);}
 function closeModal(id){$(id).classList.remove('open');if(id==='listModal')restoreListModalFocus();}
 function render(){
-  const now=Date.now(),future=events.filter(e=>new Date(e.date).getTime()>=now).sort((a,b)=>new Date(a.date)-new Date(b.date));
-  $('totalStat').textContent=events.length;$('lessonStat').textContent=events.filter(e=>e.type==='Занятие').length;$('examStat').textContent=events.filter(e=>e.type==='Экзамен').length;$('noteStat').textContent=events.filter(e=>e.type==='Заметка').length;
+  const now=Date.now(),todayStart=dayStartMs(now),future=events.filter(e=>new Date(e.date).getTime()>=now).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const lessonEvents=events.filter(e=>e.type==='Занятие');
+  $('totalStat').textContent=events.length;
+  $('pastLessonStat').textContent=lessonEvents.filter(e=>new Date(e.date).getTime()<todayStart).length;
+  $('upcomingLessonStat').textContent=lessonEvents.filter(e=>new Date(e.date).getTime()>=todayStart).length;
+  $('examStat').textContent=events.filter(e=>e.type==='Экзамен').length;$('noteStat').textContent=events.filter(e=>e.type==='Заметка').length;
   if(future.length){const next=future[0],diff=new Date(next.date)-now,days=Math.floor(diff/86400000),hours=Math.floor(diff%86400000/3600000),mins=Math.floor(diff%3600000/60000);$('heroTitle').textContent=next.title;$('heroText').textContent=TYPE_LABEL(next.type)+' · '+formatDate(next.date);$('countValue').textContent=days?`${days} дн. ${hours} ч.`:hours?`${hours} ч. ${mins} мин.`:`${mins} мин.`;$('countLabel').textContent='до ближайшего события';}
   else{$('heroTitle').textContent='Всё под контролем';$('heroText').textContent='Нет предстоящих событий. Самое время добавить планы.';$('countValue').textContent='—';$('countLabel').textContent='нет ближайших событий';}
   document.querySelectorAll('.stat').forEach(b=>b.classList.toggle('active',b.dataset.filter===activeFilter));
@@ -1085,11 +1120,18 @@ function openListModal(type,options={}){
  modal.classList.add('open');
  if(body)setTimeout(()=>body.focus({preventScroll:true}),40);
 }
-function eventSortLabel(){const sort=$('sort').value;return sort==='desc'?'сначала дальние':sort==='title'?'по названию':sort==='type'?'по типу':'сначала ближайшие';}
+function eventSortLabel(){const sort=$('sort').value;return sort==='asc'?'сначала старые':sort==='desc'?'сначала новые':sort==='title'?'по названию':sort==='type'?'по типу':'сначала ближайшие';}
 function getShownEvents(){
- const query=$('search').value.trim().toLocaleLowerCase('ru'),filter=$('typeFilter').value||activeFilter,sort=$('sort').value;
- const shown=events.filter(e=>(!filter||e.type===filter)&&(!query||(e.title+' '+e.desc).toLocaleLowerCase('ru').includes(query)));
- shown.sort((a,b)=>sort==='asc'?new Date(a.date)-new Date(b.date):sort==='desc'?new Date(b.date)-new Date(a.date):sort==='title'?a.title.localeCompare(b.title,'ru'):a.type.localeCompare(b.type,'ru'));
+ const now=Date.now(),todayStart=dayStartMs(now),query=$('search').value.trim().toLocaleLowerCase('ru'),filter=$('typeFilter').value||activeFilter,sort=$('sort').value;
+ const shown=events.filter(e=>eventMatchesFilter(e,filter,todayStart)&&(!query||(e.title+' '+e.desc).toLocaleLowerCase('ru').includes(query)));
+ const time=e=>new Date(e.date).getTime();
+ shown.sort((a,b)=>{
+  if(sort==='nearest'){const ta=time(a),tb=time(b),fa=ta>=todayStart,fb=tb>=todayStart;if(fa!==fb)return fa?-1:1;return fa?ta-tb:tb-ta;}
+  if(sort==='asc')return time(a)-time(b);
+  if(sort==='desc')return time(b)-time(a);
+  if(sort==='title')return a.title.localeCompare(b.title,'ru');
+  return a.type.localeCompare(b.type,'ru');
+ });
  return shown;
 }
 function eventCardHTML(e){
@@ -1107,7 +1149,7 @@ function listOpenButtonHTML(kind,total,visible,options={}){
 function renderEventsListModal(){
  const shown=getShownEvents(),filter=$('typeFilter').value||activeFilter,query=$('search').value.trim();
  let subtitle=shown.length?`${shown.length} ${plural(shown.length,['запись','записи','записей'])} · ${eventSortLabel()}`:'';
- if(filter)subtitle+=` · фильтр: ${filter}`;
+ if(filter)subtitle+=` · фильтр: ${eventFilterLabel(filter)}`;
  if(query)subtitle+=` · поиск: «${query}»`;
  listModalSetHead('Все записи',subtitle);
  listModalSetTools('');
@@ -1143,7 +1185,7 @@ function renderGradesListModal(){
  renderGradesListBody();
 }
 function taskCardHTML(t,draggable=true){
- return `<article class="task-card"${draggable?' draggable="true"':''} data-task-id="${t.id}"><div class="task-card-top"><h3>${safeText(t.title)}</h3><span class="task-priority ${t.priority}">${t.priority==='high'?'Важно':t.priority==='low'?'Низкий':'Обычный'}</span></div>${t.desc?`<p>${safeText(t.desc)}</p>`:''}<div class="task-card-foot"><span class="task-due">${t.due?'До '+taskDate(t.due):'Без срока'}</span><div class="task-actions"><button data-task-prev="${t.id}" title="Предыдущий статус">←</button><button data-task-next="${t.id}" title="Следующий статус">→</button><button data-task-edit="${t.id}" title="Изменить">✎</button><button data-task-delete="${t.id}" title="Удалить">×</button></div></div></article>`;
+ return `<article class="task-card"${draggable?' draggable="true"':''} data-task-id="${t.id}"><div class="task-card-top"><h3>${safeText(t.title)}</h3><span class="task-priority ${t.priority}">${t.priority==='high'?'Важно':t.priority==='low'?'Низкий':'Обычный'}</span></div>${t.desc?`<p>${safeText(t.desc)}</p>`:''}${Number(t.copyCount)>1?`<p class="task-copy-note">Запись ${Number(t.copyIndex)||1} из ${Number(t.copyCount)} в журнале</p>`:''}<div class="task-card-foot"><span class="task-due">${t.due?'До '+taskDate(t.due):'Без срока'}</span><div class="task-actions"><button data-task-prev="${t.id}" title="Предыдущий статус">←</button><button data-task-next="${t.id}" title="Следующий статус">→</button><button data-task-edit="${t.id}" title="Изменить">✎</button><button data-task-delete="${t.id}" title="Удалить">×</button></div></div></article>`;
 }
 function renderTasksListBody(){
  let status=listModalState.taskStatus;if(!TASK_STATUS_ORDER.includes(status)){status='todo';listModalState.taskStatus=status;}
@@ -1160,7 +1202,7 @@ function renderTasksListModal(){
 }
 function handleEventAction(e){
  const done=e.target.closest('[data-done]');
- if(done){const item=events.find(x=>x.id===Number(done.dataset.done));if(!item)return;item.done=!item.done;persist();log(item.done?'Выполнено':'Возвращено в план',item.title);renderAll();toast(item.done?'Отмечено как выполненное':'Снова в активных');return;}
+ if(done){const item=events.find(x=>x.id===Number(done.dataset.done));if(!item)return;item.done=!item.done;item.doneTouched=true;persist();log(item.done?'Выполнено':'Возвращено в план',item.title);renderAll();toast(item.done?'Отмечено как выполненное':'Снова в активных');return;}
  const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');
  if(edit)editEvent(edit.dataset.edit);
  if(del)deleteEvent(del.dataset.delete);
@@ -1237,7 +1279,7 @@ function s6CheckReminders(){
   (Array.isArray(tasks)?tasks:[]).filter(t=>t.status!=='done'&&t.due).forEach(t=>{
     const due=s6DateKey(t.due);
     if(due&&due<=today){
-      const key=`task-${t.id}-${due}`;
+      const key=`task-${t.reminderKey??t.id}-${due}`;
       s6PushNotice(key,due<today?'Просроченная задача':'Задача на сегодня',t.title,'✓');
     }
   });
@@ -1281,7 +1323,8 @@ function s6RenderInsights(){
   tasks.filter(t=>t.status!=='done'&&t.due&&s6DateKey(t.due)===today).forEach(t=>attention.push({title:'Срок сегодня',message:t.title,icon:'◷'}));
   const next=events.filter(e=>{const d=new Date(e.date);return d>=now&&d<=new Date(now.getTime()+3*86400000);}).sort((a,b)=>new Date(a.date)-new Date(b.date));
   next.slice(0,3).forEach(e=>attention.push({title:'Скоро в календаре',message:`${e.title} · ${new Date(e.date).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`,icon:'▦'}));
-  $('s6Attention').innerHTML=attention.length?attention.slice(0,8).map(x=>`<div class="s6-notice"><span class="s6-notice-icon">${x.icon}</span><div><b>${s6Esc(x.title)}</b><p>${s6Esc(x.message)}</p></div></div>`).join(''):'<div class="s6-empty">Срочных дел не найдено. Отличная работа!</div>';
+  const seenAttention=new Set(),attentionShown=attention.filter(x=>{const key=`${x.title}|${x.message}`;if(seenAttention.has(key))return false;seenAttention.add(key);return true;});
+  $('s6Attention').innerHTML=attentionShown.length?attentionShown.slice(0,8).map(x=>`<div class="s6-notice"><span class="s6-notice-icon">${x.icon}</span><div><b>${s6Esc(x.title)}</b><p>${s6Esc(x.message)}</p></div></div>`).join(''):'<div class="s6-empty">Срочных дел не найдено. Отличная работа!</div>';
 }
 $('s6ReminderToggle').checked=!!s6State.enabled;
 $('s6ReminderToggle').addEventListener('change',e=>{s6State.enabled=e.target.checked;s6Save();if(s6State.enabled)s6CheckReminders();toast(s6State.enabled?'Напоминания включены':'Напоминания выключены');});
@@ -1832,7 +1875,7 @@ s9RenderAuth();s9RefreshSession();
 
 
 // Optional TOP Academy journal integration. Data stays scoped to the signed-in diary account.
-const TA_IMPORT_VERSION=2;
+const TA_IMPORT_VERSION=3;
 let taStatus=null,taBusy=false;
 function taMsg(message,type=''){const el=$('taMessage');if(!el)return;el.textContent=message;el.className='s9-message'+(type?' '+type:'');}
 async function taFetch(pathname,{method='GET',body,timeout=60000}={}){
@@ -1864,7 +1907,13 @@ function taRender(){
  }else if(status?.lastStatus==='reauth'){taMsg('Сессия журнала истекла. Введите логин и пароль ещё раз, чтобы восстановить подключение.','error');}
  else if(!taBusy)taMsg('Журнал ещё не подключён. Введите логин и пароль от journal.top-academy.ru.','');
  const counts=status?.summary?.counts;
- $('taStats').innerHTML=counts?[['Занятия',counts.scheduleLessons],['Экзамены',counts.exams],['Активные задания',counts.tasks],['Оценки',counts.grades],['Посещения',counts.visits],['В архиве проверено',counts.checkedArchived||0]].map(([label,value])=>`<div><b>${Number(value)||0}</b><span>${escapeHTML(label)}</span></div>`).join(''):'<div><b>—</b><span>Нет данных</span></div>';
+ $('taStats').innerHTML=counts?[['Проведено занятий',counts.lessonsCompleted],['Предстоит занятий',counts.lessonsUpcoming],['Экзамены',counts.exams],['Активные задания',counts.tasks],['Оценки',counts.grades],['В архиве проверено',counts.checkedArchived||0]].map(([label,value])=>`<div><b>${Number(value)||0}</b><span>${escapeHTML(label)}</span></div>`).join(''):'<div><b>—</b><span>Нет данных</span></div>';
+ const note=$('taNote');
+ if(counts&&Number.isFinite(Number(counts.lessonsCompleted))&&Number.isFinite(Number(counts.lessonsUpcoming))){
+  const completed=Number(counts.lessonsCompleted),upcoming=Number(counts.lessonsUpcoming),total=completed+upcoming;
+  note.hidden=false;
+  note.textContent=`Всего в расписании ${total} ${plural(total,['занятие','занятия','занятий'])}: ${completed} уже прошли, ${upcoming} впереди. В календарь импортированы все занятия.`;
+ }else{note.hidden=true;note.textContent='';}
  const warnings=Array.isArray(status?.summary?.warnings)?status.summary.warnings:[];
  $('taWarnings').innerHTML=warnings.map(w=>`<div>! ${escapeHTML(w)}</div>`).join('');
  $('taLastSync').textContent=when?`Последняя синхронизация: ${when}`:'Синхронизация ещё не выполнялась.';
@@ -1879,20 +1928,20 @@ async function taLoadStatus(quiet=false){
 }
 function taOnAccountChange(){taStatus=null;taBusy=false;$('taPassword').value='';taRender();taLoadStatus();}
 function taPruneTaskNotices(){
- const activeIds=new Set(tasks.filter(t=>t.status!=='done').map(t=>String(t.id))),keep=id=>{const match=/^task-(-?\d+)-/.exec(String(id));return !match||activeIds.has(match[1]);};
+ const activeKeys=new Set(tasks.filter(t=>t.status!=='done').map(t=>String(t.reminderKey??t.id))),keep=id=>{const match=/^task-(-?\d+)-/.exec(String(id));return !match||activeKeys.has(match[1]);};
  const notices=(Array.isArray(s6State.notices)?s6State.notices:[]).filter(n=>keep(n.id)),sent={};for(const [id,value] of Object.entries(s6State.sent||{}))if(keep(id))sent[id]=value;
  if(notices.length!==(s6State.notices||[]).length||Object.keys(sent).length!==Object.keys(s6State.sent||{}).length){s6State.notices=notices;s6State.sent=sent;s6Save();if(typeof s6RenderNotices==='function')s6RenderNotices();}
 }
 function taApplyImport(result){
  const isImported=x=>x&&x.source==='top-academy';
  const oldEvents=new Map(events.filter(isImported).map(e=>[e.externalKey,e])),oldTasks=new Map(tasks.filter(isImported).map(t=>[t.externalKey,t]));
- events=[...events.filter(e=>!isImported(e)),...result.imported.events.map(e=>({...e,done:Boolean(oldEvents.get(e.externalKey)?.done)}))];
+ events=[...events.filter(e=>!isImported(e)),...result.imported.events.map(e=>{const old=oldEvents.get(e.externalKey),keepUserDone=old&&(old.doneTouched||old.done);return {...e,done:keepUserDone?old.done:Boolean(e.done)};})];
  tasks=[...tasks.filter(t=>!isImported(t)),...result.imported.tasks.map(t=>{const old=oldTasks.get(t.externalKey);return {...t,status:old&&old.journalStatus===t.journalStatus?old.status:t.status};})];
  timetableSlots=[...timetableSlots.filter(t=>!isImported(t)),...result.imported.timetableSlots];
  grades=[...grades.filter(g=>!isImported(g)),...result.imported.grades];
  studentProfile={...studentProfile,...result.profilePatch};
  taPruneTaskNotices();
- persistStage4();persist();log('Журнал TOP Academy',`Импортировано: занятия ${result.counts.scheduleLessons}, экзамены ${result.counts.exams}, задания ${result.counts.tasks}, оценки ${result.counts.grades}`);renderProfile();renderAll();
+ persistStage4();persist();log('Журнал TOP Academy',`Импортировано: проведено занятий ${result.counts.lessonsCompleted}, предстоит ${result.counts.lessonsUpcoming}, задания ${result.counts.tasks}, оценки ${result.counts.grades}`);renderProfile();renderAll();
 }
 function taRemoveImported(){
  const keep=x=>!x||x.source!=='top-academy';
@@ -1910,7 +1959,7 @@ async function taSync({silent=false}={}){
   if(!s9User)return;
   taApplyImport(result);
   taStatus={...(taStatus||{}),configured:true,connected:true,lastStatus:'ok',lastError:null,lastSyncAt:result.fetchedAt,summary:{schemaVersion:result.schemaVersion||TA_IMPORT_VERSION,counts:result.counts,warnings:result.warnings,fetchedAt:result.fetchedAt}};
-  taBusy=false;taRender();taMsg(`Журнал синхронизирован: занятия ${result.counts.scheduleLessons}, экзамены ${result.counts.exams}, задания ${result.counts.tasks}, оценки ${result.counts.grades}.`,'ok');
+  taBusy=false;taRender();taMsg(`Журнал синхронизирован: проведено занятий ${result.counts.lessonsCompleted}, предстоит ${result.counts.lessonsUpcoming}, активных заданий ${result.counts.tasks}, оценок ${result.counts.grades}.`,'ok');
   if(result.warnings?.length)toast(`Журнал загружен с предупреждениями: ${result.warnings.length}`,'error');else if(!silent)toast('Данные журнала импортированы в дневник');
  }catch(error){
   taBusy=false;
