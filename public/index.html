@@ -296,8 +296,85 @@ body.dark .s10-pwa-icon{background:#302e5d;color:#d0ccff}
 .dark .grade-mark.mark-low{background:#4a2430;color:#ff9eac}
 .grade-bar-track i{background:linear-gradient(90deg,#7667ea,#42bfa8)}
 .grade-bar-row:hover .grade-bar-label{color:var(--text)}
-.grade-more{display:flex;margin:5px auto 0;min-width:220px}
 .grade-note{line-height:1.55;overflow-wrap:anywhere}
+
+/* Compact long lists: a short preview in the workspace and the full scrollable list in a dialog. */
+.list-open-btn{grid-column:1/-1;display:flex;align-items:center;gap:13px;width:100%;margin-top:3px;padding:14px 16px;border:1px solid #d8d3f5;border-radius:17px;background:linear-gradient(110deg,#f4f1ff 0%,#edf7ff 100%);color:#2a3152;text-align:left;cursor:pointer;font:inherit;box-shadow:0 6px 18px #5146ce12;transition:transform .18s,border-color .18s,box-shadow .18s}
+.list-open-btn:hover{transform:translateY(-1px);border-color:#b8aef3;box-shadow:0 12px 28px #5146ce24}
+.list-open-btn:active{transform:scale(.992)}
+.list-open-btn:focus-visible{outline:2px solid var(--primary);outline-offset:3px}
+.list-open-icon{flex:none;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#7065e8,#4e9dca);color:#fff;font-size:17px;box-shadow:0 7px 16px #5146ce40}
+.list-open-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.list-open-text b{font-size:13px;font-weight:750;letter-spacing:-.1px}
+.list-open-text small{font-size:10.5px;line-height:1.4;color:#6f7c9c}
+.list-open-count{flex:none;min-width:32px;text-align:center;padding:5px 9px;border-radius:999px;background:#ffffffc9;border:1px solid #dad5fa;color:#5c50d2;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums}
+.list-open-arrow{flex:none;color:#6559dc;font-size:16px;transition:transform .18s}
+.list-open-btn:hover .list-open-arrow{transform:translateX(3px)}
+.dark .list-open-btn{background:linear-gradient(110deg,#1e2148,#172b3e);border-color:#3a4480;color:#eef0ff;box-shadow:0 9px 22px #0003}
+.dark .list-open-btn:hover{border-color:#7f73e6;box-shadow:0 13px 30px #0006}
+.dark .list-open-text small{color:#9da9c5}
+.dark .list-open-count{background:#101728;border-color:#3a4480;color:#c0b8ff}
+.dark .list-open-arrow{color:#b8b0ff}
+.list-open-btn.compact{padding:10px 11px;gap:9px;border-radius:13px}
+.list-open-btn.compact .list-open-icon{width:30px;height:30px;font-size:13px;border-radius:9px}
+.list-open-btn.compact .list-open-text b{font-size:11.5px}
+.list-open-btn.compact .list-open-text small{font-size:9.5px}
+.list-open-btn.compact .list-open-count{min-width:24px;padding:3px 7px;font-size:10px}
+.list-open-btn.compact .list-open-arrow{display:none}
+
+.modal.list-modal{width:min(790px,100%);max-height:min(88vh,880px);padding:0;display:flex;flex-direction:column;overflow:hidden;border-radius:24px;background:var(--panel)}
+.list-modal-head{position:relative;flex:none;margin:0;padding:22px 24px 18px;align-items:flex-start;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#fbfaff 0%,#f2f5ff 100%);overflow:hidden}
+.list-modal-head:after{content:"";position:absolute;width:190px;height:190px;border-radius:50%;right:-72px;top:-110px;background:radial-gradient(circle,#7667ea30,transparent 68%);pointer-events:none}
+body.dark .list-modal-head{background:linear-gradient(135deg,#1b2540 0%,#151f36 100%)}
+.list-modal-heading{position:relative;z-index:1;min-width:0}
+.list-modal-kicker{display:inline-flex;align-items:center;gap:7px;font-size:9px;font-weight:800;letter-spacing:1.5px;color:#6258df;margin-bottom:6px}
+.list-modal-kicker:before{content:"";width:15px;height:2px;border-radius:2px;background:#8175ff}
+.dark .list-modal-kicker{color:#b3abff}
+.list-modal-head h2{font-family:'Space Grotesk',sans-serif;font-size:22px;line-height:1.2;letter-spacing:-.6px;margin:0}
+.list-modal-head p{margin:5px 0 0;font-size:10.5px;line-height:1.45;color:var(--muted)}
+.list-modal-head .close{position:relative;z-index:2;flex:none;margin-left:14px}
+.list-modal-tools{flex:none;padding:13px 24px;border-bottom:1px solid var(--line);background:var(--panel)}
+.list-tools-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.list-filter{display:flex;align-items:center;gap:9px;font-size:10px;font-weight:750;letter-spacing:.3px;color:var(--muted);min-width:0}
+.list-filter select{min-width:220px;max-width:100%;padding:9px 11px;font-size:11px;border-radius:10px}
+.list-tools-note{font-size:10px;color:var(--muted)}
+.list-modal-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:18px 24px 22px;background:var(--panel);scrollbar-gutter:stable}
+.list-modal-body:focus{outline:none}
+.list-modal-body::-webkit-scrollbar{width:9px}
+.list-modal-body::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px;border:2px solid transparent;background-clip:content-box}
+.list-modal-foot{display:flex;flex:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 24px;border-top:1px solid var(--line);background:var(--panel)}
+.list-modal-hint{flex:1;min-width:180px;font-size:10px;line-height:1.45;color:var(--muted)}
+.list-modal-foot .btn{min-width:112px;justify-content:center}
+.list-events{gap:9px}
+.list-events .event{box-shadow:none}
+.list-grades-modal{gap:8px}
+.list-grades-modal .grade-row{box-shadow:none}
+.list-tasks-modal{gap:9px}
+.list-tasks-modal .task-card{box-shadow:none}
+
+@media(max-width:650px){
+ #listModal{padding:10px}
+ #listModal .modal.list-modal{max-height:calc(100dvh - 20px);border-radius:20px}
+ .list-modal-head{padding:18px 17px 14px}
+ .list-modal-head h2{font-size:20px}
+ .list-modal-head p{font-size:10px}
+ .list-modal-tools{padding:11px 17px}
+ .list-modal-body{padding:14px 14px 17px;scrollbar-gutter:auto}
+ .list-modal-foot{padding:12px 17px calc(12px + env(safe-area-inset-bottom));gap:9px}
+ .list-modal-foot .btn{flex:1 1 100%}
+ .list-filter{flex:1;min-width:0}
+ .list-filter select{flex:1;min-width:0;width:100%}
+ .list-tools-note{display:none}
+ .list-tools-row{align-items:stretch}
+ .list-open-btn{padding:12px;gap:10px;border-radius:15px}
+ .list-open-icon{width:36px;height:36px;font-size:15px;border-radius:11px}
+ .list-open-text b{font-size:12px}
+ .list-open-text small{font-size:9.5px}
+ .list-open-count{min-width:28px;padding:4px 7px;font-size:10px}
+ .list-open-btn.compact{padding:9px;gap:8px}
+ .list-open-btn.compact .list-open-icon{width:27px;height:27px;font-size:12px}
+ .list-open-btn.compact .list-open-text small{font-size:9px}
+}
 </style>
 </head>
 <body>
@@ -655,6 +732,18 @@ body.dark .s10-pwa-icon{background:#302e5d;color:#d0ccff}
 <div class="footer">Данные хранятся локально в этом браузере. Для переноса используйте экспорт резервной копии.</div>
 </main>
 
+<div class="overlay" id="listModal" role="dialog" aria-modal="true" aria-labelledby="listModalTitle">
+ <section class="modal list-modal">
+  <div class="modal-head list-modal-head">
+   <div class="list-modal-heading"><span class="list-modal-kicker" id="listModalKicker">ПОЛНЫЙ СПИСОК</span><h2 id="listModalTitle">Все записи</h2><p id="listModalSub"></p></div>
+   <button class="close" type="button" data-close="listModal" aria-label="Закрыть">×</button>
+  </div>
+  <div class="list-modal-tools" id="listModalTools" hidden></div>
+  <div class="list-modal-body" id="listModalBody" tabindex="0"></div>
+  <div class="list-modal-foot"><span class="list-modal-hint" id="listModalHint"></span><button class="btn" type="button" data-close="listModal">Закрыть</button></div>
+ </section>
+</div>
+
 <div class="overlay" id="eventModal" role="dialog" aria-modal="true" aria-labelledby="eventModalTitle"><section class="modal">
   <div class="modal-head"><h2 id="eventModalTitle">Новая запись</h2><button class="close" data-close="eventModal" aria-label="Закрыть">×</button></div>
   <form id="eventForm">
@@ -722,20 +811,18 @@ function localInputValue(date){const d=new Date(date);return new Date(d.getTime(
 function formatDate(value){return new Intl.DateTimeFormat('ru-RU',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));}
 function typeClass(type){return type==='Экзамен'?'exam':type==='Занятие'?'lesson':'note';}
 function openModal(id){$(id).classList.add('open');const focus=$(id).querySelector('input:not([type=hidden]),button,textarea,select');if(focus)setTimeout(()=>focus.focus(),30);}
-function closeModal(id){$(id).classList.remove('open');}
+function closeModal(id){$(id).classList.remove('open');if(id==='listModal')restoreListModalFocus();}
 function render(){
   const now=Date.now(),future=events.filter(e=>new Date(e.date).getTime()>=now).sort((a,b)=>new Date(a.date)-new Date(b.date));
   $('totalStat').textContent=events.length;$('lessonStat').textContent=events.filter(e=>e.type==='Занятие').length;$('examStat').textContent=events.filter(e=>e.type==='Экзамен').length;$('noteStat').textContent=events.filter(e=>e.type==='Заметка').length;
   if(future.length){const next=future[0],diff=new Date(next.date)-now,days=Math.floor(diff/86400000),hours=Math.floor(diff%86400000/3600000),mins=Math.floor(diff%3600000/60000);$('heroTitle').textContent=next.title;$('heroText').textContent=TYPE_LABEL(next.type)+' · '+formatDate(next.date);$('countValue').textContent=days?`${days} дн. ${hours} ч.`:hours?`${hours} ч. ${mins} мин.`:`${mins} мин.`;$('countLabel').textContent='до ближайшего события';}
   else{$('heroTitle').textContent='Всё под контролем';$('heroText').textContent='Нет предстоящих событий. Самое время добавить планы.';$('countValue').textContent='—';$('countLabel').textContent='нет ближайших событий';}
   document.querySelectorAll('.stat').forEach(b=>b.classList.toggle('active',b.dataset.filter===activeFilter));
-  const query=$('search').value.trim().toLocaleLowerCase('ru'),filter=$('typeFilter').value||activeFilter,sort=$('sort').value;
-  let shown=events.filter(e=>(!filter||e.type===filter)&&(!query||(e.title+' '+e.desc).toLocaleLowerCase('ru').includes(query)));
-  shown.sort((a,b)=>sort==='asc'?new Date(a.date)-new Date(b.date):sort==='desc'?new Date(b.date)-new Date(a.date):sort==='title'?a.title.localeCompare(b.title,'ru'):a.type.localeCompare(b.type,'ru'));
+  const shown=getShownEvents();
   $('resultCount').textContent=`${shown.length} ${plural(shown.length,['запись','записи','записей'])}`;
-  if(!shown.length){$('events').innerHTML='<div class="empty"><div style="font-size:34px">✧</div><b>Ничего не найдено</b><span>Измените фильтр или создайте новую запись.</span></div>';return;}
-  const months=['ЯНВ','ФЕВ','МАР','АПР','МАЙ','ИЮН','ИЮЛ','АВГ','СЕН','ОКТ','НОЯ','ДЕК'];
-  $('events').innerHTML=shown.map(e=>{const d=new Date(e.date);return `<article class="event ${typeClass(e.type)} ${e.done?'is-complete':''}" data-id="${e.id}"><div class="datebox"><b>${d.getDate()}</b><span>${months[d.getMonth()]}</span><small>${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</small></div><div><h3>${escapeHTML(e.title)}</h3><div class="meta"><span class="tag ${typeClass(e.type)}">${escapeHTML(e.type)}</span><span class="muted">${formatDate(e.date)}</span></div>${e.desc?`<p class="desc">${escapeHTML(e.desc)}</p>`:''}</div><div class="event-buttons"><button data-done="${e.id}" class="done-toggle ${e.done?'is-done':''}" title="${e.done?'Вернуть в активные':'Отметить выполненным'}" aria-label="Статус">${e.done?'✓':'○'}</button><button data-edit="${e.id}" title="Редактировать" aria-label="Редактировать">✎</button><button class="remove" data-delete="${e.id}" title="Удалить" aria-label="Удалить">×</button></div></article>`;}).join('');
+  if(!shown.length){$('events').innerHTML='<div class="empty"><div style="font-size:34px">✧</div><b>Ничего не найдено</b><span>Измените фильтр или создайте новую запись.</span></div>';}
+  else{const preview=shown.slice(0,EVENTS_PREVIEW_LIMIT);$('events').innerHTML=preview.map(eventCardHTML).join('')+(shown.length>preview.length?listOpenButtonHTML('events',shown.length,preview.length):'');}
+  syncListModal('events');
 }
 function TYPE_LABEL(type){return type==='Занятие'?'Занятие':type==='Экзамен'?'Экзамен':'Заметка';}
 function plural(n,forms){const v=n%100;return forms[v>=11&&v<=19?2:n%10===1?0:n%10>=2&&n%10<=4?1:2];}
@@ -757,7 +844,7 @@ async function sendChat(text){const q=text.trim();if(!q||aiBusy)return;addMessag
 async function analyze(){const prompt='Проанализируй учебную нагрузку по предстоящим событиям. Найди близкие по времени занятия и экзамены, отметь потенциально загруженные дни и предложи практичный план подготовки. Не выдумывай расписание.';addMessage('Проанализируй мою учебную нагрузку','user');const pending=addMessage('Анализирую расписание…');const answer=await askAI(prompt,diaryContext(true));pending.textContent=answer;}
 async function smartAdd(){const title=prompt('Как называется событие?');if(!title?.trim())return;const pending=addMessage(`Подбираю параметры для «${title.trim()}»…`);const raw=await askAI(`Для события «${title.trim()}» предложи тип (строго один из: Занятие, Экзамен, Заметка) и краткое описание. Верни только JSON вида {"type":"Занятие","desc":"..."}.`,'','Верни только валидный JSON.');try{const match=raw.match(/\{[\s\S]*\}/);if(!match)throw new Error('Нет JSON');const data=JSON.parse(match[0]);if(!TYPES.includes(data.type))throw new Error('Неизвестный тип');pending.textContent=`Предложение ИИ:\nТип: ${data.type}\nОписание: ${data.desc||'—'}`;if(confirm(`Добавить «${title.trim()}» как «${data.type}»?\n${data.desc||''}`)){const id=Math.max(0,...events.map(e=>Number(e.id)||0))+1;events.push({id,title:title.trim(),type:data.type,date:new Date(Date.now()+3600000).toISOString(),desc:String(data.desc||'')});persist();log('Умное добавление',title.trim());renderAll();toast('Запись добавлена на ближайший час');}}catch{pending.textContent='Не удалось разобрать предложение ИИ. Можно создать запись вручную.';}}
 $('addBtn').addEventListener('click',newEvent);$('aiBtn').addEventListener('click',()=>{openModal('aiModal');});$('settingsBtn').addEventListener('click',openSettings);$('eventForm').addEventListener('submit',saveEvent);
-$('events').addEventListener('click',e=>{const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(edit)editEvent(edit.dataset.edit);if(del)deleteEvent(del.dataset.delete);});
+$('events').addEventListener('click',handleEventAction);
 $('stats').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;activeFilter=activeFilter===b.dataset.filter?'':b.dataset.filter;$('typeFilter').value='';render();});
 $('search').addEventListener('input',render);$('typeFilter').addEventListener('change',()=>{activeFilter='';render();});$('sort').addEventListener('change',render);
 $('exportBtn').addEventListener('click',exportData);$('importBtn').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',e=>importData(e.target.files[0]));$('logBtn').addEventListener('click',openLog);
@@ -765,7 +852,7 @@ $('saveSettings').addEventListener('click',saveSettings);$('clearBtn').addEventL
 $('chatForm').addEventListener('submit',e=>{e.preventDefault();sendChat($('chatInput').value);});$('analyzeBtn').addEventListener('click',analyze);$('smartAddBtn').addEventListener('click',smartAdd);
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>closeModal(b.dataset.close)));
 document.querySelectorAll('.overlay').forEach(overlay=>overlay.addEventListener('click',e=>{if(e.target===overlay)closeModal(overlay.id);}));
-document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.overlay.open').forEach(m=>closeModal(m.id));if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='n'){e.preventDefault();newEvent();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const open=[...document.querySelectorAll('.overlay.open')];if(open.length)closeModal(open[open.length-1].id);}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='n'){e.preventDefault();newEvent();}});
 function applyTheme(theme){document.body.classList.toggle('dark',theme==='dark');$('themeBtn').textContent=theme==='dark'?'☀':'☾';$('themeBtn').title=theme==='dark'?'Светлая тема':'Тёмная тема';localStorage.setItem('studentDiary.theme',theme);}
 $('themeBtn').addEventListener('click',()=>{applyTheme(document.body.classList.contains('dark')?'light':'dark');if(typeof renderAll==='function')renderAll();});
 applyTheme(localStorage.getItem('studentDiary.theme')==='dark'?'dark':'light');
@@ -808,7 +895,6 @@ $('prevMonth').addEventListener('click',()=>{calendarCursor.setMonth(calendarCur
 $('nextMonth').addEventListener('click',()=>{calendarCursor.setMonth(calendarCursor.getMonth()+1);renderCalendar();});
 $('todayMonth').addEventListener('click',()=>{calendarCursor=new Date(new Date().getFullYear(),new Date().getMonth(),1);renderCalendar();});
 $('calendarGrid').addEventListener('click',e=>{const cell=e.target.closest('[data-calendar-date]');if(!cell)return;const [y,m,d]=cell.dataset.calendarDate.split('-').map(Number);$('eventForm').reset();$('eventId').value='';$('eventModalTitle').textContent='Новая запись';$('eventDate').value=localInputValue(new Date(y,m-1,d,9,0));openModal('eventModal');});
-$('events').addEventListener('click',e=>{const b=e.target.closest('[data-done]');if(!b)return;const item=events.find(x=>x.id===Number(b.dataset.done));if(!item)return;item.done=!item.done;persist();log(item.done?'Выполнено':'Возвращено в план',item.title);renderAll();toast(item.done?'Отмечено как выполненное':'Снова в активных');});
 $('insightAdd').addEventListener('click',newEvent);
 const baseRender=render;
 render=function(){baseRender();if($('calendarGrid')){renderCalendar();renderAnalytics();if(typeof renderStage4==='function')renderStage4();}};
@@ -853,8 +939,10 @@ function renderTasks(){
  $('todoTaskCount').textContent=groups.todo.length;$('doingTaskCount').textContent=groups.doing.length;$('doneTaskCount').textContent=groups.done.length;
  const targets={todo:'todoTasks',doing:'doingTasks',done:'doneTasks'};
  Object.entries(groups).forEach(([status,items])=>{
-  $(targets[status]).innerHTML=items.length?items.map(t=>`<article class="task-card" draggable="true" data-task-id="${t.id}"><div class="task-card-top"><h3>${safeText(t.title)}</h3><span class="task-priority ${t.priority}">${t.priority==='high'?'Важно':t.priority==='low'?'Низкий':'Обычный'}</span></div>${t.desc?`<p>${safeText(t.desc)}</p>`:''}<div class="task-card-foot"><span class="task-due">${t.due?'До '+taskDate(t.due):'Без срока'}</span><div class="task-actions"><button data-task-prev="${t.id}" title="Предыдущий статус">←</button><button data-task-next="${t.id}" title="Следующий статус">→</button><button data-task-edit="${t.id}" title="Изменить">✎</button><button data-task-delete="${t.id}" title="Удалить">×</button></div></div></article>`).join(''):'<div class="task-empty">Здесь пока пусто</div>';
+  const preview=items.slice(0,TASKS_PREVIEW_LIMIT);
+  $(targets[status]).innerHTML=items.length?preview.map(t=>taskCardHTML(t)).join('')+(items.length>preview.length?listOpenButtonHTML('tasks',items.length,preview.length,{status,compact:true}):''):'<div class="task-empty">Здесь пока пусто</div>';
  });
+ syncListModal('tasks');
 }
 function renderTimetable(){
  const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
@@ -896,11 +984,7 @@ function saveStudentProfile(){
 }
 $('addTaskBtn').addEventListener('click',addTask);
 $('taskBoardDummy');
-$('tasksSection').addEventListener('click',e=>{
- const b=e.target.closest('[data-task-next],[data-task-prev],[data-task-edit],[data-task-delete]');if(!b)return;
- const id=Number(b.dataset.taskNext||b.dataset.taskPrev||b.dataset.taskEdit||b.dataset.taskDelete);
- if(b.dataset.taskNext)moveTask(id,1);else if(b.dataset.taskPrev)moveTask(id,-1);else if(b.dataset.taskEdit)editTask(id);else if(b.dataset.taskDelete){if(confirm('Удалить задачу?')){tasks=tasks.filter(t=>t.id!==id);persistStage4();renderTasks();}}
-});
+$('tasksSection').addEventListener('click',handleTaskAction);
 $('addSlotBtn').addEventListener('click',addSlot);
 $('timetableGrid').addEventListener('click',e=>{const b=e.target.closest('[data-slot-edit]');if(b)editSlot(b.dataset.slotEdit);});
 $('addGoalBtn').addEventListener('click',addGoal);
@@ -932,10 +1016,9 @@ $('stage5Form').addEventListener('submit',e=>{e.preventDefault();const val=id=>$
  if(stage5Kind==='grade'){const subject=val('subject').trim(),obj={id:stage5EditId??nextId(grades),subject,score:Number(val('score')),date:val('date')||stage5Today(),note:val('note').trim()};if(stage5EditId)grades=grades.map(t=>t.id===stage5EditId?obj:t);else grades.push(obj);}
  persistStage4();closeModal('stage5Modal');renderStage4();renderGrades();toast(stage5EditId?'Изменения сохранены':'Запись добавлена');});
 $('stage5Close').addEventListener('click',()=>closeModal('stage5Modal'));$('stage5Cancel').addEventListener('click',()=>closeModal('stage5Modal'));
-let gradeVisibleLimit=12;
 function gradeQualityLabel(avg){return avg>=4.5?'Отлично':avg>=3.5?'Хорошо':avg>=2.5?'Удовлетворительно':'Нужно подтянуть';}
 function renderGrades(){
- const valid=grades.filter(g=>Number.isFinite(Number(g.score))&&Number(g.score)>=1&&Number(g.score)<=5),avg=valid.length?valid.reduce((a,g)=>a+Number(g.score),0)/valid.length:0;
+ const valid=validGrades(),avg=valid.length?valid.reduce((a,g)=>a+Number(g.score),0)/valid.length:0;
  $('gradeAverage').textContent=valid.length?avg.toFixed(2).replace('.',','):'—';
  $('gradeCount').textContent=valid.length?`${valid.length} ${plural(valid.length,['оценка','оценки','оценок'])}`:'Пока нет оценок';
  $('gradeQuality').textContent=valid.length?gradeQualityLabel(avg):'Шкала 1–5';
@@ -944,17 +1027,174 @@ function renderGrades(){
  const by={};valid.forEach(g=>{const k=String(g.subject||'Предмет').trim();(by[k]??=[]).push(Number(g.score));});
  const entries=Object.entries(by).map(([subject,arr])=>({subject,avg:arr.reduce((a,b)=>a+b,0)/arr.length,count:arr.length})).sort((a,b)=>b.avg-a.avg||a.subject.localeCompare(b.subject,'ru'));
  $('gradeChart').innerHTML=entries.length?entries.map(v=>`<div class="grade-bar-row"><span class="grade-bar-label" title="${safeText(v.subject)}">${safeText(v.subject)}</span><div class="grade-bar-track"><i style="width:${Math.max(0,Math.min(100,v.avg/5*100))}%"></i></div><b class="grade-bar-value" title="${v.avg.toFixed(2)} · ${v.count} ${plural(v.count,['оценка','оценки','оценок'])}">${v.avg.toFixed(2).replace('.',',')}</b></div>`).join(''):'<div class="grade-empty">Добавьте первую оценку, чтобы увидеть статистику.</div>';
- const ordered=valid.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(a.subject||'').localeCompare(String(b.subject||''),'ru'));
- const shown=ordered.slice(0,gradeVisibleLimit);
- $('gradeTotal').textContent=ordered.length?`Показано ${shown.length} из ${ordered.length}`:'0 записей';
- $('gradeList').innerHTML=ordered.length?shown.map(g=>{const score=Number(g.score),kind=score>=4.5?'excellent':score>=3.5?'good':score>=2.5?'warning':'low';return `<div class="grade-row"><div><div class="grade-subject">${safeText(g.subject)}</div>${g.note?`<div class="grade-note">${safeText(g.note)}</div>`:''}</div><span class="grade-mark mark-${kind}">${score.toLocaleString('ru-RU',{maximumFractionDigits:2})}</span><span class="grade-date">${taskDate(g.date)}</span><div class="grade-actions"><button data-grade-edit="${g.id}" title="Изменить">✎</button><button data-grade-delete="${g.id}" title="Удалить">×</button></div></div>`;}).join('')+(ordered.length>shown.length?`<button class="btn grade-more" id="gradeShowMore" type="button">Показать ещё ${Math.min(24,ordered.length-shown.length)}</button>`:''):'<div class="empty"><b>Оценок пока нет</b><span>Добавьте результат контрольной, теста или экзамена.</span></div>';
+ const ordered=orderGrades(valid),preview=ordered.slice(0,GRADES_PREVIEW_LIMIT);
+ $('gradeTotal').textContent=ordered.length?`${ordered.length} ${plural(ordered.length,['запись','записи','записей'])}`:'0 записей';
+ $('gradeList').innerHTML=ordered.length?preview.map(gradeRowHTML).join('')+(ordered.length>preview.length?listOpenButtonHTML('grades',ordered.length,preview.length):''):'<div class="empty"><b>Оценок пока нет</b><span>Добавьте результат контрольной, теста или экзамена.</span></div>';
+ syncListModal('grades');
 }
-$('addGradeBtn').addEventListener('click',()=>openStage5Form('grade'));$('gradeList').addEventListener('click',e=>{if(e.target.closest('#gradeShowMore')){gradeVisibleLimit+=24;renderGrades();return;}const b=e.target.closest('[data-grade-edit],[data-grade-delete]');if(!b)return;const id=Number(b.dataset.gradeEdit||b.dataset.gradeDelete);if(b.dataset.gradeEdit)openStage5Form('grade',id);else if(confirm('Удалить эту оценку?')){grades=grades.filter(g=>g.id!==id);persistStage4();renderGrades();toast('Оценка удалена');}});
+$('addGradeBtn').addEventListener('click',()=>openStage5Form('grade'));$('gradeList').addEventListener('click',handleGradeAction);
 // Drag tasks between the three workflow columns.
 const taskStatusByTarget={todoTasks:'todo',doingTasks:'doing',doneTasks:'done'};let draggedTaskId=null;
 $('tasksSection').addEventListener('dragstart',e=>{const card=e.target.closest('.task-card[draggable="true"]');if(!card)return;draggedTaskId=Number(card.dataset.taskId);card.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(draggedTaskId));});
 $('tasksSection').addEventListener('dragend',e=>{const card=e.target.closest('.task-card');if(card)card.classList.remove('dragging');document.querySelectorAll('.task-column').forEach(c=>c.classList.remove('drag-over'));draggedTaskId=null;});
 document.querySelectorAll('.task-column').forEach(col=>{col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drag-over');e.dataTransfer.dropEffect='move';});col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget))col.classList.remove('drag-over');});col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('drag-over');const target=col.querySelector('.task-list')?.id,status=taskStatusByTarget[target],id=draggedTaskId||Number(e.dataTransfer.getData('text/plain'));const t=tasks.find(x=>x.id===id);if(t&&status){t.status=status;persistStage4();renderTasks();toast('Статус задачи обновлён');}});});
+
+/* ---------- Compact long lists: preview in the workspace + full list dialog ---------- */
+const EVENTS_PREVIEW_LIMIT=4,GRADES_PREVIEW_LIMIT=6,TASKS_PREVIEW_LIMIT=4;
+const TASK_STATUS_ORDER=['todo','doing','done'];
+const TASK_STATUS_LABELS={todo:'К выполнению',doing:'В процессе',done:'Готово'};
+const EVENT_MONTHS=['ЯНВ','ФЕВ','МАР','АПР','МАЙ','ИЮН','ИЮЛ','АВГ','СЕН','ОКТ','НОЯ','ДЕК'];
+const listModalState={type:null,taskStatus:'todo',gradeSubject:'all',bodyHTML:'',toolsHTML:'',opener:null};
+function isListModalOpen(){const modal=$('listModal');return !!(modal&&modal.classList.contains('open'));}
+function listModalSetHead(title,subtitle){$('listModalKicker').textContent='ПОЛНЫЙ СПИСОК';$('listModalTitle').textContent=title;$('listModalSub').textContent=subtitle||'';}
+function listModalSetTools(html){
+ const tools=$('listModalTools');if(!tools)return;
+ if(!html){tools.hidden=true;if(listModalState.toolsHTML){tools.innerHTML='';listModalState.toolsHTML='';}return;}
+ tools.hidden=false;
+ if(listModalState.toolsHTML===html)return;
+ tools.innerHTML=html;listModalState.toolsHTML=html;
+}
+function listModalSetBody(html){
+ const body=$('listModalBody');if(!body||listModalState.bodyHTML===html)return;
+ const top=body.scrollTop;
+ body.innerHTML=html;listModalState.bodyHTML=html;body.scrollTop=top;
+}
+function listModalSetHint(text){$('listModalHint').textContent=text||'';}
+function renderListModal(){
+ if(listModalState.type==='events')renderEventsListModal();
+ else if(listModalState.type==='grades')renderGradesListModal();
+ else if(listModalState.type==='tasks')renderTasksListModal();
+}
+function syncListModal(type){if(listModalState.type===type&&isListModalOpen())renderListModal();}
+function restoreListModalFocus(){
+ let opener=listModalState.opener;
+ if(!opener||!opener.isConnected){
+  const selector=listModalState.type==='tasks'?`[data-open-list="tasks"][data-task-status="${listModalState.taskStatus}"]`:`[data-open-list="${listModalState.type}"]`;
+  opener=document.querySelector(selector);
+ }
+ if(opener)setTimeout(()=>opener.focus({preventScroll:true}),30);
+}
+function openListModal(type,options={}){
+ const modal=$('listModal');if(!modal||!['events','grades','tasks'].includes(type))return;
+ listModalState.opener=options.opener instanceof HTMLElement?options.opener:(document.activeElement instanceof HTMLElement?document.activeElement:null);
+ if(type==='tasks')listModalState.taskStatus=TASK_STATUS_ORDER.includes(options.status)?options.status:'todo';
+ if(type==='grades')listModalState.gradeSubject='all';
+ listModalState.type=type;listModalState.bodyHTML='';listModalState.toolsHTML='';
+ const body=$('listModalBody');if(body)body.scrollTop=0;
+ renderListModal();
+ modal.classList.add('open');
+ if(body)setTimeout(()=>body.focus({preventScroll:true}),40);
+}
+function eventSortLabel(){const sort=$('sort').value;return sort==='desc'?'сначала дальние':sort==='title'?'по названию':sort==='type'?'по типу':'сначала ближайшие';}
+function getShownEvents(){
+ const query=$('search').value.trim().toLocaleLowerCase('ru'),filter=$('typeFilter').value||activeFilter,sort=$('sort').value;
+ const shown=events.filter(e=>(!filter||e.type===filter)&&(!query||(e.title+' '+e.desc).toLocaleLowerCase('ru').includes(query)));
+ shown.sort((a,b)=>sort==='asc'?new Date(a.date)-new Date(b.date):sort==='desc'?new Date(b.date)-new Date(a.date):sort==='title'?a.title.localeCompare(b.title,'ru'):a.type.localeCompare(b.type,'ru'));
+ return shown;
+}
+function eventCardHTML(e){
+ const d=new Date(e.date);
+ return `<article class="event ${typeClass(e.type)} ${e.done?'is-complete':''}" data-id="${e.id}"><div class="datebox"><b>${d.getDate()}</b><span>${EVENT_MONTHS[d.getMonth()]}</span><small>${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</small></div><div><h3>${escapeHTML(e.title)}</h3><div class="meta"><span class="tag ${typeClass(e.type)}">${escapeHTML(e.type)}</span><span class="muted">${formatDate(e.date)}</span></div>${e.desc?`<p class="desc">${escapeHTML(e.desc)}</p>`:''}</div><div class="event-buttons"><button data-done="${e.id}" class="done-toggle ${e.done?'is-done':''}" title="${e.done?'Вернуть в активные':'Отметить выполненным'}" aria-label="Статус">${e.done?'✓':'○'}</button><button data-edit="${e.id}" title="Редактировать" aria-label="Редактировать">✎</button><button class="remove" data-delete="${e.id}" title="Удалить" aria-label="Удалить">×</button></div></article>`;
+}
+function listOpenButtonHTML(kind,total,visible,options={}){
+ const titles={events:'Открыть все записи',grades:'Открыть все оценки',tasks:'Открыть все задачи'};
+ if(!titles[kind])return '';
+ const statusAttr=options.status?` data-task-status="${escapeHTML(options.status)}"`:'';
+ const compact=options.compact?' compact':'';
+ const note=options.compact?`Показаны ${visible} из ${total}`:`Показаны ${visible} из ${total} — остальные в отдельном окне`;
+ return `<button class="list-open-btn${compact}" type="button" data-open-list="${kind}"${statusAttr} aria-haspopup="dialog"><span class="list-open-icon" aria-hidden="true">▤</span><span class="list-open-text"><b>${titles[kind]}</b><small>${note}</small></span><span class="list-open-count">${total}</span><span class="list-open-arrow" aria-hidden="true">→</span></button>`;
+}
+function renderEventsListModal(){
+ const shown=getShownEvents(),filter=$('typeFilter').value||activeFilter,query=$('search').value.trim();
+ let subtitle=shown.length?`${shown.length} ${plural(shown.length,['запись','записи','записей'])} · ${eventSortLabel()}`:'';
+ if(filter)subtitle+=` · фильтр: ${filter}`;
+ if(query)subtitle+=` · поиск: «${query}»`;
+ listModalSetHead('Все записи',subtitle);
+ listModalSetTools('');
+ listModalSetBody(shown.length?`<div class="events list-events">${shown.map(eventCardHTML).join('')}</div>`:'<div class="empty"><div style="font-size:30px">✧</div><b>Записей нет</b><span>Измените фильтр или добавьте новую запись.</span></div>');
+ listModalSetHint(shown.length?'Отмечайте выполненные, редактируйте и удаляйте записи прямо в этом списке.':'');
+}
+function validGrades(){return grades.filter(g=>Number.isFinite(Number(g.score))&&Number(g.score)>=1&&Number(g.score)<=5);}
+function gradeSubjectName(g){return String(g.subject||'Предмет').trim()||'Предмет';}
+function orderGrades(valid){return valid.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||gradeSubjectName(a).localeCompare(gradeSubjectName(b),'ru'));}
+function gradeRowHTML(g){
+ const score=Number(g.score),kind=score>=4.5?'excellent':score>=3.5?'good':score>=2.5?'warning':'low';
+ return `<div class="grade-row"><div><div class="grade-subject">${safeText(g.subject)}</div>${g.note?`<div class="grade-note">${safeText(g.note)}</div>`:''}</div><span class="grade-mark mark-${kind}">${score.toLocaleString('ru-RU',{maximumFractionDigits:2})}</span><span class="grade-date">${taskDate(g.date)}</span><div class="grade-actions"><button data-grade-edit="${g.id}" title="Изменить">✎</button><button data-grade-delete="${g.id}" title="Удалить">×</button></div></div>`;
+}
+function gradeSubjectCounts(valid){
+ const map=new Map();
+ valid.forEach(g=>{const name=gradeSubjectName(g);map.set(name,(map.get(name)||0)+1);});
+ return [...map.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ru'));
+}
+function renderGradesListBody(){
+ const valid=validGrades(),ordered=orderGrades(valid),subject=listModalState.gradeSubject;
+ const items=subject==='all'?ordered:ordered.filter(g=>gradeSubjectName(g)===subject);
+ const countLabel=`${valid.length} ${plural(valid.length,['оценка','оценки','оценок'])}`;
+ listModalSetBody(items.length?`<div class="grade-list list-grades-modal">${items.map(gradeRowHTML).join('')}</div>`:`<div class="empty"><div style="font-size:30px">✧</div><b>Оценок нет</b><span>${subject==='all'?'Добавьте первую оценку, чтобы увидеть историю.':`По предмету «${escapeHTML(subject)}» записей не осталось.`}</span></div>`);
+ listModalSetHint(valid.length?(subject==='all'?`Показаны все ${countLabel}.`:`Показано ${items.length} из ${countLabel} · ${subject}.`):'');
+}
+function renderGradesListModal(){
+ const valid=validGrades(),subjects=gradeSubjectCounts(valid);
+ if(listModalState.gradeSubject!=='all'&&!subjects.some(([name])=>name===listModalState.gradeSubject))listModalState.gradeSubject='all';
+ const avg=valid.length?valid.reduce((a,g)=>a+Number(g.score),0)/valid.length:0;
+ listModalSetHead('Все оценки',valid.length?`${valid.length} ${plural(valid.length,['оценка','оценки','оценок'])} · средний балл ${avg.toFixed(2).replace('.',',')}`:'Оценок пока нет');
+ if(!valid.length){listModalSetTools('');listModalSetBody('<div class="empty"><div style="font-size:30px">✧</div><b>Оценок пока нет</b><span>Добавьте результат контрольной, теста или экзамена — история появится здесь.</span></div>');listModalSetHint('');return;}
+ listModalSetTools(`<div class="list-tools-row"><label class="list-filter" for="listGradeSubject"><span>Предмет</span><select class="field" id="listGradeSubject" data-list-filter="grade-subject"><option value="all"${listModalState.gradeSubject==='all'?' selected':''}>Все предметы · ${valid.length}</option>${subjects.map(([name,count])=>`<option value="${escapeHTML(name)}"${name===listModalState.gradeSubject?' selected':''}>${escapeHTML(name)} · ${count}</option>`).join('')}</select></label><span class="list-tools-note">Сначала новые</span></div>`);
+ renderGradesListBody();
+}
+function taskCardHTML(t,draggable=true){
+ return `<article class="task-card"${draggable?' draggable="true"':''} data-task-id="${t.id}"><div class="task-card-top"><h3>${safeText(t.title)}</h3><span class="task-priority ${t.priority}">${t.priority==='high'?'Важно':t.priority==='low'?'Низкий':'Обычный'}</span></div>${t.desc?`<p>${safeText(t.desc)}</p>`:''}<div class="task-card-foot"><span class="task-due">${t.due?'До '+taskDate(t.due):'Без срока'}</span><div class="task-actions"><button data-task-prev="${t.id}" title="Предыдущий статус">←</button><button data-task-next="${t.id}" title="Следующий статус">→</button><button data-task-edit="${t.id}" title="Изменить">✎</button><button data-task-delete="${t.id}" title="Удалить">×</button></div></div></article>`;
+}
+function renderTasksListBody(){
+ let status=listModalState.taskStatus;if(!TASK_STATUS_ORDER.includes(status)){status='todo';listModalState.taskStatus=status;}
+ const items=tasks.filter(t=>t.status===status),label=TASK_STATUS_LABELS[status];
+ listModalSetHead('Все задачи',`${label} · ${items.length} ${plural(items.length,['задача','задачи','задач'])}`);
+ listModalSetBody(items.length?`<div class="task-list list-tasks-modal">${items.map(t=>taskCardHTML(t,false)).join('')}</div>`:'<div class="empty"><div style="font-size:30px">✓</div><b>В этом столбце пусто</b><span>Выберите другой столбец или добавьте новую задачу.</span></div>');
+ listModalSetHint(items.length?'Меняйте статус стрелками ← →, редактируйте и удаляйте задачи прямо здесь.':'');
+}
+function renderTasksListModal(){
+ let status=listModalState.taskStatus;if(!TASK_STATUS_ORDER.includes(status)){status='todo';listModalState.taskStatus=status;}
+ const counts={};TASK_STATUS_ORDER.forEach(s=>{counts[s]=tasks.filter(t=>t.status===s).length;});
+ listModalSetTools(`<div class="list-tools-row"><label class="list-filter" for="listTaskStatus"><span>Столбец</span><select class="field" id="listTaskStatus" data-list-filter="task-status">${TASK_STATUS_ORDER.map(s=>`<option value="${s}"${s===status?' selected':''}>${TASK_STATUS_LABELS[s]} · ${counts[s]}</option>`).join('')}</select></label><span class="list-tools-note">Полный список задач</span></div>`);
+ renderTasksListBody();
+}
+function handleEventAction(e){
+ const done=e.target.closest('[data-done]');
+ if(done){const item=events.find(x=>x.id===Number(done.dataset.done));if(!item)return;item.done=!item.done;persist();log(item.done?'Выполнено':'Возвращено в план',item.title);renderAll();toast(item.done?'Отмечено как выполненное':'Снова в активных');return;}
+ const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');
+ if(edit)editEvent(edit.dataset.edit);
+ if(del)deleteEvent(del.dataset.delete);
+}
+function handleGradeAction(e){
+ const b=e.target.closest('[data-grade-edit],[data-grade-delete]');if(!b)return;
+ const id=Number(b.dataset.gradeEdit||b.dataset.gradeDelete);
+ if(b.dataset.gradeEdit)openStage5Form('grade',id);
+ else if(confirm('Удалить эту оценку?')){grades=grades.filter(g=>g.id!==id);persistStage4();renderGrades();toast('Оценка удалена');}
+}
+function handleTaskAction(e){
+ const b=e.target.closest('[data-task-next],[data-task-prev],[data-task-edit],[data-task-delete]');if(!b)return;
+ const id=Number(b.dataset.taskNext||b.dataset.taskPrev||b.dataset.taskEdit||b.dataset.taskDelete);
+ if(b.dataset.taskNext)moveTask(id,1);
+ else if(b.dataset.taskPrev)moveTask(id,-1);
+ else if(b.dataset.taskEdit)editTask(id);
+ else if(b.dataset.taskDelete){if(confirm('Удалить задачу?')){tasks=tasks.filter(t=>t.id!==id);persistStage4();renderTasks();}}
+}
+$('listModalBody').addEventListener('click',e=>{
+ if(listModalState.type==='events')handleEventAction(e);
+ else if(listModalState.type==='grades')handleGradeAction(e);
+ else if(listModalState.type==='tasks')handleTaskAction(e);
+});
+$('listModalTools').addEventListener('change',e=>{
+ const select=e.target.closest('[data-list-filter]');if(!select)return;
+ if(select.dataset.listFilter==='grade-subject'){listModalState.gradeSubject=select.value;renderGradesListBody();}
+ else if(select.dataset.listFilter==='task-status'){listModalState.taskStatus=select.value;renderTasksListBody();}
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-open-list]');if(!b)return;
+ if(b.dataset.openList==='tasks')openListModal('tasks',{status:b.dataset.taskStatus,opener:b});
+ else openListModal(b.dataset.openList,{opener:b});
+});
+
 renderGrades();
 
 $('saveProfileBtn').addEventListener('click',saveStudentProfile);
