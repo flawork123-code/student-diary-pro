@@ -289,7 +289,7 @@ body.dark .s10-pwa-icon{background:#302e5d;color:#d0ccff}
   window.addEventListener('pageshow', dismissLaunchScreen, { once: true });
 })();
 </script>
-<div class="mobile-more-backdrop" id="mobileMoreBackdrop"></div><div class="mobile-more-sheet" id="mobileMoreSheet"><div class="mobile-sheet-handle"></div><div class="mobile-sheet-title">Все разделы</div><div class="mobile-more-grid"><button data-jump="goalsSection"><span>◎</span>Цели</button><button data-jump="gradesSection"><span>★</span>Оценки</button><button data-jump="insightsSection"><span>◷</span>Уведомления</button><button data-jump="plannerSection"><span>✦</span>Умный план</button><button data-jump="dataHubSection"><span>☁</span>Данные</button><button data-jump="accountSection"><span>♙</span>Аккаунт</button><button data-jump="profileSection"><span>♙</span>Профиль</button><button data-jump="stage12to20Section"><span>✦</span>Этапы 12–20</button></div></div>
+<div class="mobile-more-backdrop" id="mobileMoreBackdrop"></div><div class="mobile-more-sheet" id="mobileMoreSheet"><div class="mobile-sheet-handle"></div><div class="mobile-sheet-title">Все разделы</div><div class="mobile-more-grid"><button data-jump="goalsSection"><span>◎</span>Цели</button><button data-jump="gradesSection"><span>★</span>Оценки</button><button data-jump="insightsSection"><span>◷</span>Уведомления</button><button data-jump="plannerSection"><span>✦</span>Умный план</button><button data-jump="dataHubSection"><span>☁</span>Данные</button><button data-jump="accountSection"><span>♙</span>Аккаунт</button><button data-jump="journalSection"><span>◈</span>Журнал TOP</button><button data-jump="profileSection"><span>♙</span>Профиль</button><button data-jump="stage12to20Section"><span>✦</span>Этапы 12–20</button></div></div>
 <aside class="side-rail" aria-label="Основная навигация">
   <div class="rail-brand"><span class="rail-mark">✦</span><span>STUDY<span class="rail-muted">SPACE</span></span></div>
   <div class="rail-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
@@ -304,6 +304,7 @@ body.dark .s10-pwa-icon{background:#302e5d;color:#d0ccff}
 <button class="rail-link" data-jump="plannerSection"><span>✦</span> Умный план</button>
 <button class="rail-link" data-jump="dataHubSection"><span>☁</span> Данные и синхронизация</button>
 <button class="rail-link" data-jump="accountSection"><span>♙</span> Аккаунт</button>
+<button class="rail-link" data-jump="journalSection"><span>◈</span> Журнал TOP</button>
 <button class="rail-link" data-jump="profileSection"><span>♙</span> Профиль</button><button class="rail-link" data-jump="stage12to20Section"><span>✦</span> Этапы 12–20</button>
   <button class="rail-link mobile-more-trigger" id="mobileMoreTrigger" type="button"><span>•••</span> Ещё</button>
   <div class="rail-spacer"></div>
@@ -519,6 +520,39 @@ body.dark .s10-pwa-icon{background:#302e5d;color:#d0ccff}
         <div class="s9-sync-row"><i>3</i><div><b>Продолжайте на других устройствах</b><p>Откройте тот же адрес приложения и войдите в тот же аккаунт.</p></div></div>
       </div>
       <div class="s9-actions"><button class="btn" id="s9CheckServer">Проверить сервер</button></div>
+    </article>
+  </div>
+</section>
+
+<section class="workspace-section" id="journalSection">
+  <div class="section-heading">
+    <div><span class="section-kicker">ИНТЕГРАЦИЯ С ЖУРНАЛОМ</span><h2>Журнал TOP Academy</h2><p>Расписание, домашние задания, оценки и профиль из journal.top-academy.ru — в одном месте с вашим дневником.</p></div>
+  </div>
+  <div class="s9-wrap">
+    <article class="s9-card">
+      <h3>Подключение журнала</h3>
+      <p class="s9-muted">Интеграция неофициальная и только для чтения. Пароль журнала нужен один раз для входа, на сервере он не сохраняется: используются зашифрованные токены сессии. Не отправляйте пароль от журнала в переписку.</p>
+      <div id="taNeedLogin" class="s9-message" hidden>Сначала войдите в аккаунт Student Diary Pro в разделе «Аккаунт и синхронизация». Данные журнала привязываются только к вашему аккаунту.</div>
+      <div id="taDisconnected" hidden>
+        <form class="s9-form" id="taConnectForm" autocomplete="off">
+          <label class="s9-field">Логин журнала TOP Academy<input id="taUsername" type="text" autocomplete="username" required maxlength="254" placeholder="Логин или почта от journal.top-academy.ru"></label>
+          <label class="s9-field">Пароль журнала<input id="taPassword" type="password" autocomplete="current-password" required maxlength="512" placeholder="Введите пароль только здесь"></label>
+          <div class="s9-actions"><button class="btn primary" type="submit" id="taConnectBtn">Подключить и загрузить данные</button></div>
+        </form>
+      </div>
+      <div id="taConnected" hidden>
+        <div class="s9-user"><span class="s9-avatar" id="taAvatar">T</span><div><b id="taAccount">Журнал TOP Academy</b><small id="taStatusText">Подключён</small></div></div>
+        <div class="s9-actions"><button class="btn primary" type="button" id="taSyncNow">Синхронизировать журнал</button><button class="btn" type="button" id="taDisconnect">Отключить</button></div>
+      </div>
+      <div class="s9-message" id="taMessage" role="status" aria-live="polite">Проверяем состояние интеграции…</div>
+    </article>
+    <article class="s9-card">
+      <h3>Данные из журнала</h3>
+      <p class="s9-muted">Импортируются занятия и экзамены в календарь, недельная сетка, домашние задания и лабораторные в задачи, оценки и профиль. Оценки TOP Academy переводятся из 12-балльной шкалы в 5-балльную, исходный балл сохраняется в примечании.</p>
+      <div class="s12-kpis" id="taStats"><div><b>—</b><span>Нет данных</span></div></div>
+      <small class="s12-status" id="taLastSync">Синхронизация ещё не выполнялась.</small>
+      <div class="s12-checks" id="taWarnings"></div>
+      <div class="s12-actions"><button class="btn" type="button" id="taExport" disabled>Скачать данные журнала (JSON)</button></div>
     </article>
   </div>
 </section>
@@ -1447,6 +1481,7 @@ function s9ActivateWorkspace(user,options={}){
   if(typeof s8Refresh==='function')s8Refresh();
  }
  if(previousUser&&previousUser.id!==user?.id&&typeof s12DetachPushForLogout==='function')Promise.resolve(s12DetachPushForLogout()).catch(()=>{});
+ if(typeof taOnAccountChange==='function')taOnAccountChange();
 }
 async function s9RefreshSession(){
  try{
@@ -1514,6 +1549,112 @@ $('s9CheckServer').addEventListener('click',async()=>{
 });
 s9RenderAuth();s9RefreshSession();
 
+
+// Optional TOP Academy journal integration. Data stays scoped to the signed-in diary account.
+let taStatus=null,taBusy=false;
+function taMsg(message,type=''){const el=$('taMessage');if(!el)return;el.textContent=message;el.className='s9-message'+(type?' '+type:'');}
+async function taFetch(pathname,{method='GET',body,timeout=60000}={}){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+ try{
+  const response=await fetch('/api'+pathname,{method,credentials:'same-origin',headers:{'Content-Type':'application/json'},body:body!==undefined?JSON.stringify(body):undefined,signal:controller.signal});
+  let data={};try{data=await response.json();}catch{}
+  if(!response.ok){const error=new Error(data.error||`Ошибка сервера (${response.status})`);error.code=data.code;error.status=response.status;throw error;}
+  return data;
+ }catch(error){
+  if(error.name==='AbortError')throw new Error('Журнал загружается слишком долго. Попробуйте синхронизацию ещё раз.');
+  throw error;
+ }finally{clearTimeout(timer);}
+}
+function taFormatTime(value){if(!value)return '';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleString('ru-RU');}
+function taRender(){
+ const status=taStatus,user=!!s9User,configured=status?status.configured!==false:true,connected=Boolean(user&&status?.connected&&status.lastStatus!=='reauth');
+ $('taNeedLogin').hidden=user;
+ $('taDisconnected').hidden=!user||!configured||connected;
+ $('taConnected').hidden=!user||!configured||!connected;
+ if(!configured){$('taNeedLogin').hidden=true;taMsg('Интеграция с журналом ещё не настроена на сервере.','error');return;}
+ if(!user){taMsg('Войдите в свой аккаунт Student Diary Pro, чтобы подключить журнал.','');return;}
+ if(connected){
+  $('taAccount').textContent=status.username||'Журнал TOP Academy';$('taAvatar').textContent=(status.username||'T').charAt(0).toUpperCase();
+  const when=taFormatTime(status.lastSyncAt);
+  $('taStatusText').textContent=status.lastStatus==='ok'?`Подключён · данные обновлены ${when||'только что'}`:status.lastStatus==='error'?`Подключён · последняя синхронизация не удалась`:'Подключён';
+  if(status.lastStatus==='error'&&status.lastError)taMsg('Не удалось обновить данные: '+status.lastError,'error');else if(status.lastStatus==='ok')taMsg(`Данные журнала синхронизированы${when?' · '+when:''}.`,'ok');else taMsg('Журнал подключён. Запускаем первую загрузку данных…','');
+ }else if(status?.lastStatus==='reauth'){taMsg('Сессия журнала истекла. Введите логин и пароль ещё раз, чтобы восстановить подключение.','error');}
+ else if(!taBusy)taMsg('Журнал ещё не подключён. Введите логин и пароль от journal.top-academy.ru.','');
+ const counts=status?.summary?.counts;
+ $('taStats').innerHTML=counts?[['Занятия',counts.scheduleLessons],['Экзамены',counts.exams],['Домашние задания',counts.tasks],['Оценки',counts.grades],['Посещения',counts.visits],['Дисциплины в сетке',counts.timetableSlots]].map(([label,value])=>`<div><b>${Number(value)||0}</b><span>${escapeHTML(label)}</span></div>`).join(''):'<div><b>—</b><span>Нет данных</span></div>';
+ const warnings=Array.isArray(status?.summary?.warnings)?status.summary.warnings:[];
+ $('taWarnings').innerHTML=warnings.map(w=>`<div>! ${escapeHTML(w)}</div>`).join('');
+ $('taLastSync').textContent=when?`Последняя синхронизация: ${when}`:'Синхронизация ещё не выполнялась.';
+ $('taExport').disabled=!status?.connected||!status?.lastSyncAt;
+ $('taSyncNow').disabled=taBusy;$('taDisconnect').disabled=taBusy;$('taConnectBtn').disabled=taBusy;
+}
+async function taLoadStatus(quiet=false){
+ if(!s9User){taStatus=null;taRender();return;}
+ const user=s9User;if(!quiet)taMsg('Проверяем состояние интеграции…');
+ try{const status=await taFetch('/journal/status',{timeout:15000});if(s9User!==user)return;taStatus=status;taRender();const last=status.lastSyncAt?new Date(status.lastSyncAt).getTime():0;if(status.connected&&status.lastStatus!=='reauth'&&(status.lastStatus==='connected'||Date.now()-last>30*60*1000)&&!taBusy){taSync({silent:true});}}
+ catch(error){if(s9User===user)taMsg(error.message||'Не удалось проверить интеграцию.','error');}
+}
+function taOnAccountChange(){taStatus=null;taBusy=false;$('taPassword').value='';taRender();taLoadStatus();}
+function taApplyImport(result){
+ const isImported=x=>x&&x.source==='top-academy';
+ const oldEvents=new Map(events.filter(isImported).map(e=>[e.externalKey,e])),oldTasks=new Map(tasks.filter(isImported).map(t=>[t.externalKey,t]));
+ events=[...events.filter(e=>!isImported(e)),...result.imported.events.map(e=>({...e,done:Boolean(oldEvents.get(e.externalKey)?.done)}))];
+ tasks=[...tasks.filter(t=>!isImported(t)),...result.imported.tasks.map(t=>{const old=oldTasks.get(t.externalKey);return {...t,status:old&&old.journalStatus===t.journalStatus?old.status:t.status};})];
+ timetableSlots=[...timetableSlots.filter(t=>!isImported(t)),...result.imported.timetableSlots];
+ grades=[...grades.filter(g=>!isImported(g)),...result.imported.grades];
+ studentProfile={...studentProfile,...result.profilePatch};
+ persistStage4();persist();log('Журнал TOP Academy',`Импортировано: занятия ${result.counts.scheduleLessons}, экзамены ${result.counts.exams}, задания ${result.counts.tasks}, оценки ${result.counts.grades}`);renderProfile();renderAll();
+}
+function taRemoveImported(){
+ const keep=x=>!x||x.source!=='top-academy';
+ events=events.filter(keep);tasks=tasks.filter(keep);timetableSlots=timetableSlots.filter(keep);grades=grades.filter(keep);
+ if(studentProfile?.journal)studentProfile={...studentProfile,journal:undefined};
+ persistStage4();persist();log('Журнал TOP Academy','Интеграция отключена, импортированные записи удалены');renderProfile();renderAll();
+}
+async function taSync({silent=false}={}){
+ if(taBusy||!s9User)return;
+ taBusy=true;taRender();if(!silent)taMsg('Загружаем расписание, задания и оценки из журнала… Это может занять до минуты.');
+ try{
+  if(typeof s12SyncNow==='function'){try{await s12SyncNow('journal-pre');}catch{}}
+  const result=await taFetch('/journal/sync',{method:'POST',body:{},timeout:180000});
+  if(!s9User)return;
+  taApplyImport(result);
+  taStatus={...(taStatus||{}),configured:true,connected:true,lastStatus:'ok',lastError:null,lastSyncAt:result.fetchedAt,summary:{counts:result.counts,warnings:result.warnings,fetchedAt:result.fetchedAt}};
+  taBusy=false;taRender();taMsg(`Журнал синхронизирован: занятия ${result.counts.scheduleLessons}, экзамены ${result.counts.exams}, задания ${result.counts.tasks}, оценки ${result.counts.grades}.`,'ok');
+  if(result.warnings?.length)toast(`Журнал загружен с предупреждениями: ${result.warnings.length}`,'error');else if(!silent)toast('Данные журнала импортированы в дневник');
+ }catch(error){
+  taBusy=false;
+  if(error.code==='JOURNAL_REAUTH'){taStatus={...(taStatus||{}),connected:false,lastStatus:'reauth'};taRender();taMsg(error.message,'error');}
+  else{taStatus={...(taStatus||{}),lastStatus:'error',lastError:error.message};taRender();taMsg(error.message||'Ошибка синхронизации журнала.','error');}
+ }
+}
+$('taConnectForm').addEventListener('submit',async event=>{
+ event.preventDefault();if(taBusy||!s9User)return;
+ const username=$('taUsername').value.trim(),password=$('taPassword').value;if(!username||!password){taMsg('Введите логин и пароль журнала.','error');return;}
+ taBusy=true;taRender();taMsg('Входим в журнал TOP Academy… Пароль используется только для этого входа и не сохраняется.');
+ try{
+  await taFetch('/journal/connect',{method:'POST',body:{username,password},timeout:30000});
+  $('taPassword').value='';taBusy=false;taStatus={configured:true,connected:true,username,lastStatus:'connected',lastSyncAt:null,summary:null};taRender();await taSync();
+ }catch(error){$('taPassword').value='';taBusy=false;taRender();taMsg(error.message||'Не удалось подключить журнал.','error');}
+});
+$('taSyncNow').addEventListener('click',()=>taSync());
+$('taDisconnect').addEventListener('click',async()=>{
+ if(taBusy||!s9User)return;
+ if(!confirm('Отключить журнал TOP Academy? Импортированные из журнала занятия, задачи и оценки будут удалены из дневника. Ваши собственные записи останутся.'))return;
+ taBusy=true;taRender();
+ try{await taFetch('/journal',{method:'DELETE',timeout:30000});taRemoveImported();taStatus={configured:true,connected:false,lastStatus:null,lastSyncAt:null,summary:null};taBusy=false;taRender();taMsg('Журнал отключён. Импортированные данные удалены, собственные записи сохранены.','ok');}
+ catch(error){taBusy=false;taRender();taMsg(error.message||'Не удалось отключить журнал.','error');}
+});
+$('taExport').addEventListener('click',async()=>{
+ if(!s9User||taBusy)return;
+ taMsg('Готовим JSON-выгрузку данных журнала…');
+ try{
+  const data=await taFetch('/journal/snapshot',{timeout:30000});
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`top-academy-journal-${new Date().toISOString().slice(0,10)}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);taMsg('JSON-выгрузка данных журнала сохранена.','ok');
+ }catch(error){taMsg(error.message||'Не удалось получить данные журнала.','error');}
+});
+setInterval(()=>{if(s9User&&taStatus?.connected&&taStatus.lastStatus==='ok'&&!document.hidden&&!taBusy)taSync({silent:true});},30*60*1000);
+taRender();
 
 // Stage 10 — Progressive Web App install, offline shell and safe update flow.
 let s10InstallPrompt=null,s10WaitingWorker=null;

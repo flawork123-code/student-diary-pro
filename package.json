@@ -1,13 +1,13 @@
 {
   "name": "student-diary-pro",
-  "version": "20.1.1",
+  "version": "20.2.0",
   "private": true,
-  "description": "Student Diary Pro with account-isolated, revision-safe multi-device synchronization, polished dark theme, startup watchdog and bounded API requests",
+  "description": "Student Diary Pro with account-isolated revision-safe sync, polished dark theme, read-only TOP Academy journal integration, startup watchdog and bounded API requests",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "check": "node --check server.js && node --check public/sw.js && node scripts/check-frontend.js"
+    "check": "node --check server.js && node --check journal-integration.js && node --check public/sw.js && node scripts/check-frontend.js"
   },
   "engines": {
     "node": ">=20"

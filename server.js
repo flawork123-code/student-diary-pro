@@ -5,6 +5,7 @@ const Database = require('better-sqlite3');
 const crypto = require('node:crypto');
 const path = require('node:path');
 const webpush = require('web-push');
+const journal = require('./journal-integration');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -50,6 +51,24 @@ CREATE TABLE IF NOT EXISTS diaries (
  data_json TEXT NOT NULL,
  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
  revision INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS journal_integrations (
+ user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ username TEXT NOT NULL,
+ token_cipher TEXT NOT NULL,
+ token_iv TEXT NOT NULL,
+ token_tag TEXT NOT NULL,
+ last_sync_at TEXT,
+ last_status TEXT,
+ last_error TEXT,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS journal_snapshots (
+ user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ data_json TEXT NOT NULL,
+ summary_json TEXT NOT NULL,
+ fetched_at TEXT NOT NULL
 );
 `);
 // Migrate databases created by releases before optimistic sync revisions.
@@ -253,6 +272,93 @@ app.get('/api/account/profile', auth, (req, res) => {
  let data = {};
  try { data = row ? JSON.parse(row.data_json) : {}; } catch {}
  res.json({ profile: data.profile || {}, settings: data.preferences || {}, updatedAt: row?.updated_at || null });
+});
+
+// Optional read-only integration with the unofficial TOP Academy journal API.
+// Journal passwords are exchanged for tokens in memory and never stored in SQLite.
+const journalConnectLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, message: { error: 'Слишком много попыток подключения журнала. Попробуйте позже.' } });
+const journalSyncLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, message: { error: 'Слишком частая синхронизация журнала. Попробуйте позже.' } });
+
+function sendJournalError(req, res, error) {
+ if (!(error instanceof journal.JournalIntegrationError)) {
+  console.error('Journal integration failure:', error?.message || error);
+  return res.status(500).json({ error: 'Внутренняя ошибка интеграции с журналом.', code: 'JOURNAL_INTERNAL_ERROR' });
+ }
+ try {
+  db.prepare('UPDATE journal_integrations SET last_status=?,last_error=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?')
+   .run(error.reauth ? 'reauth' : 'error', error.message.slice(0, 300), req.user.id);
+ } catch {}
+ res.status(error.status || 502).json({ error: error.message, code: error.code || 'JOURNAL_ERROR' });
+}
+
+app.get('/api/journal/status', auth, (req, res) => {
+ const row = db.prepare(`SELECT j.username,j.last_sync_at,j.last_status,j.last_error,j.updated_at,s.summary_json,s.fetched_at
+  FROM journal_integrations j LEFT JOIN journal_snapshots s ON s.user_id=j.user_id WHERE j.user_id=?`).get(req.user.id);
+ let summary = null;
+ try { summary = row?.summary_json ? JSON.parse(row.summary_json) : null; } catch {}
+ res.json({
+  configured: journal.integrationConfigured(), connected: Boolean(row), username: row?.username || null,
+  lastSyncAt: row?.fetched_at || row?.last_sync_at || null, lastStatus: row?.last_status || null, lastError: row?.last_error || null,
+  summary, linkedAt: row?.updated_at || null
+ });
+});
+
+app.post('/api/journal/connect', auth, journalConnectLimiter, async (req, res) => {
+ if (!journal.integrationConfigured()) return res.status(503).json({ error: 'Интеграция с журналом ещё не настроена на сервере.', code: 'JOURNAL_NOT_CONFIGURED' });
+ const username = String(req.body?.username || '').trim(), password = String(req.body?.password || '');
+ if (!username || username.length > 254 || !password || password.length > 512)
+  return res.status(400).json({ error: 'Укажите логин и пароль журнала TOP Academy.', code: 'JOURNAL_BAD_INPUT' });
+ try {
+  const tokens = await journal.loginJournal(username, password);
+  const encrypted = journal.encryptTokens(tokens);
+  db.transaction(() => {
+   db.prepare(`INSERT INTO journal_integrations(user_id,username,token_cipher,token_iv,token_tag,last_sync_at,last_status,last_error,updated_at)
+    VALUES(?,?,?,?,?,NULL,'connected',NULL,CURRENT_TIMESTAMP)
+    ON CONFLICT(user_id) DO UPDATE SET username=excluded.username,token_cipher=excluded.token_cipher,token_iv=excluded.token_iv,token_tag=excluded.token_tag,last_sync_at=NULL,last_status='connected',last_error=NULL,updated_at=CURRENT_TIMESTAMP`)
+    .run(req.user.id, username, encrypted.ciphertext, encrypted.iv, encrypted.tag);
+   db.prepare('DELETE FROM journal_snapshots WHERE user_id=?').run(req.user.id);
+  })();
+  res.json({ ok: true, connected: true, username });
+ } catch (error) { sendJournalError(req, res, error); }
+});
+
+app.post('/api/journal/sync', auth, journalSyncLimiter, async (req, res) => {
+ if (!journal.integrationConfigured()) return res.status(503).json({ error: 'Интеграция с журналом ещё не настроена на сервере.', code: 'JOURNAL_NOT_CONFIGURED' });
+ const row = db.prepare('SELECT * FROM journal_integrations WHERE user_id=?').get(req.user.id);
+ if (!row) return res.status(409).json({ error: 'Сначала подключите журнал TOP Academy.', code: 'JOURNAL_NOT_CONNECTED' });
+ try {
+  const tokens = journal.decryptTokens(row);
+  const result = await journal.fetchJournalSnapshot(tokens);
+  const mapped = journal.buildImportedJournalData(result.snapshot);
+  const encrypted = journal.encryptTokens(result.tokens);
+  const fetchedAt = result.snapshot.fetchedAt || new Date().toISOString();
+  const summary = { counts: mapped.counts, warnings: mapped.warnings, fetchedAt };
+  db.transaction(() => {
+   db.prepare('UPDATE journal_integrations SET token_cipher=?,token_iv=?,token_tag=?,last_sync_at=?,last_status=?,last_error=NULL,updated_at=CURRENT_TIMESTAMP WHERE user_id=?')
+    .run(encrypted.ciphertext, encrypted.iv, encrypted.tag, fetchedAt, 'ok', req.user.id);
+   db.prepare(`INSERT INTO journal_snapshots(user_id,data_json,summary_json,fetched_at) VALUES(?,?,?,?)
+    ON CONFLICT(user_id) DO UPDATE SET data_json=excluded.data_json,summary_json=excluded.summary_json,fetched_at=excluded.fetched_at`)
+    .run(req.user.id, JSON.stringify(result.snapshot), JSON.stringify(summary), fetchedAt);
+  })();
+  res.json({ ok: true, ...mapped });
+ } catch (error) { sendJournalError(req, res, error); }
+});
+
+app.get('/api/journal/snapshot', auth, (req, res) => {
+ const row = db.prepare('SELECT data_json,summary_json,fetched_at FROM journal_snapshots WHERE user_id=?').get(req.user.id);
+ if (!row) return res.status(404).json({ error: 'Сохранённых данных журнала пока нет.', code: 'JOURNAL_NO_SNAPSHOT' });
+ let snapshot = null, summary = null;
+ try { snapshot = JSON.parse(row.data_json); summary = JSON.parse(row.summary_json); } catch {}
+ if (!snapshot) return res.status(500).json({ error: 'Не удалось прочитать снимок журнала.' });
+ res.json({ fetchedAt: row.fetched_at, summary, snapshot });
+});
+
+app.delete('/api/journal', auth, (req, res) => {
+ db.transaction(() => {
+  db.prepare('DELETE FROM journal_snapshots WHERE user_id=?').run(req.user.id);
+  db.prepare('DELETE FROM journal_integrations WHERE user_id=?').run(req.user.id);
+ })();
+ res.json({ ok: true });
 });
 
 async function deliverReminder(userId, key, title, body) {
