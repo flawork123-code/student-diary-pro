@@ -2,6 +2,8 @@
 
 Версия проекта после этапов 12–20. Проект продолжает существующую архитектуру Student Diary Pro: Node.js + Express + SQLite + PWA + локальное хранилище браузера.
 
+**Рабочий сайт:** [web-production-af198cd0.up.railway.app](https://web-production-af198cd0.up.railway.app)
+
 ## Что реализовано
 
 ### Stage 12 — настоящие Push-уведомления
