@@ -332,7 +332,7 @@ app.post('/api/journal/sync', auth, journalSyncLimiter, async (req, res) => {
   const mapped = journal.buildImportedJournalData(result.snapshot);
   const encrypted = journal.encryptTokens(result.tokens);
   const fetchedAt = result.snapshot.fetchedAt || new Date().toISOString();
-  const summary = { counts: mapped.counts, warnings: mapped.warnings, fetchedAt };
+  const summary = { schemaVersion: mapped.schemaVersion || 2, counts: mapped.counts, warnings: mapped.warnings, fetchedAt };
   db.transaction(() => {
    db.prepare('UPDATE journal_integrations SET token_cipher=?,token_iv=?,token_tag=?,last_sync_at=?,last_status=?,last_error=NULL,updated_at=CURRENT_TIMESTAMP WHERE user_id=?')
     .run(encrypted.ciphertext, encrypted.iv, encrypted.tag, fetchedAt, 'ok', req.user.id);

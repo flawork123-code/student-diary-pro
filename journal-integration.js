@@ -143,20 +143,21 @@ async function fetchJournalSnapshot(initialTokens, { now = Date.now() } = {}){
   for (const [status, name] of statuses){
    const expected = expectedOf(status);
    if (expected === 0) continue;
-   const seen = new Set();
+   const seen = new Set(), byId = new Map();
    let complete = false;
    for (let page = 1; page <= maxPages; page++){
     const items = await getJson(`/homework/operations/list?page=${page}&status=${status}&type=${typeCode}`, []);
     if (!Array.isArray(items) || !items.length){complete = true;break;}
-    for (const item of items){if (item && item.id !== undefined && !seen.has(String(item.id))){seen.add(String(item.id));homework[typeName].push(item);}}
+    for (const item of items){if (item && item.id !== undefined && !seen.has(String(item.id))){seen.add(String(item.id));byId.set(String(item.id), item);}}
     if (expected !== null && seen.size >= expected){complete = true;break;}
     if (page < maxPages) await sleep(100);
    }
    if (!complete && (expected === null || seen.size < expected)) warnings.push(`Домашние задания (${typeName}, ${name}): загружена только часть истории (${seen.size}${expected !== null ? ` из ${expected}` : ''}).`);
   }
+  homework[typeName] = [...byId.values()];
  }
  const snapshot = {
-  source: 'top-academy-journal', fetchedAt: new Date(now).toISOString(), window,
+  source: 'top-academy-journal', schemaVersion: 2, fetchedAt: new Date(now).toISOString(), window,
   profile, schedule: Array.isArray(schedule) ? schedule : [], visits: Array.isArray(visits) ? visits : [],
   attendanceStatistic, averageProgress, attendanceChart, futureExams: Array.isArray(futureExams) ? futureExams : [],
   reviews: Array.isArray(reviews) ? reviews : [], achievements, academicPerformance, activity, homework, homeworkCounters: counters, warnings
@@ -181,12 +182,18 @@ function minutesBetween(start, end){
  const [sh, sm] = start.split(':').map(Number), [eh, em] = end.split(':').map(Number);
  const diff = (eh * 60 + em) - (sh * 60 + sm);return diff > 0 ? diff : 60;
 }
-const GRADE_TYPES = [['class_work_mark', 'Работа на занятии'], ['home_work_mark', 'Домашняя работа'], ['lab_work_mark', 'Лабораторная работа'], ['control_work_mark', 'Контрольная работа'], ['final_work_mark', 'Итоговая работа']];
+const GRADE_TYPES = [['class_work_mark', 'Работа на занятии'], ['home_work_mark', 'Домашняя работа'], ['lab_work_mark', 'Лабораторная работа'], ['control_work_mark', 'Контрольная работа'], ['practical_work_mark', 'Практическая работа']];
+const FIVE_GRADE_SYSTEM_DATE = '2024-08-31';
+function normalizeJournalMark(mark, date){
+ if (date >= FIVE_GRADE_SYSTEM_DATE && Number.isInteger(mark) && mark >= 1 && mark <= 5) return { score: mark, max: 5, legacy: false };
+ const score = mark <= 1 ? 1 : mark <= 3 ? 2 : mark <= 6 ? 3 : mark <= 9 ? 4 : 5;
+ return { score, max: 12, legacy: true };
+}
 const HOMEWORK_STATUS = { 0: ['todo', 'Просрочено', 'high'], 1: ['done', 'Проверено', 'low'], 2: ['doing', 'На проверке', 'normal'], 3: ['todo', 'К выполнению', 'normal'] };
 
 function buildImportedJournalData(snapshot){
  if (!snapshot || typeof snapshot !== 'object') throw new JournalIntegrationError('Снимок журнала повреждён.', { status: 500, code: 'JOURNAL_BAD_SNAPSHOT' });
- const events = [], slots = [], slotsSeen = new Set(), tasks = [], grades = [];
+ const events = [], slots = [], slotsSeen = new Set(), tasks = [], grades = [], taskSeen = new Set();
  for (const raw of Array.isArray(snapshot.schedule) ? snapshot.schedule : []){
   if (!raw || typeof raw !== 'object') continue;
   const date = journalDate(raw.date), start = clock(raw.started_at), end = clock(raw.finished_at), subject = String(raw.subject_name || 'Занятие').trim() || 'Занятие', lesson = Number(raw.lesson) || 0;
@@ -210,8 +217,13 @@ function buildImportedJournalData(snapshot){
  for (const typeName of ['homework', 'lab']) for (const raw of Array.isArray(snapshot.homework?.[typeName]) ? snapshot.homework[typeName] : []){
   if (!raw || raw.id === undefined) continue;
   const statusCode = Number(raw.status ?? (typeName === 'lab' ? 3 : 3)), mapped = HOMEWORK_STATUS[statusCode] || HOMEWORK_STATUS[3], key = `${typeName}:${raw.id}`;
+  // Checked/deleted history stays in the raw journal snapshot; the task board shows only actionable work.
+  if (statusCode === 1 || statusCode === 5) continue;
   const sub = raw.homework_stud && typeof raw.homework_stud === 'object' ? raw.homework_stud : null;
   const due = journalDate(raw.completion_time);
+  const dedupeKey = `${typeName}|${String(raw.name_spec || '').trim().toLowerCase()}|${String(raw.theme || '').trim().toLowerCase()}|${due}`;
+  if (taskSeen.has(dedupeKey)) continue;
+  taskSeen.add(dedupeKey);
   const lines = [`TOP Academy · ${typeName === 'lab' ? 'Лабораторная работа' : 'Домашнее задание'} · ${mapped[1]}`];
   if (raw.name_spec) lines.push(`Предмет: ${raw.name_spec}`);if (raw.fio_teach) lines.push(`Преподаватель: ${raw.fio_teach}`);
   if (raw.completion_time) lines.push(`Срок: ${raw.completion_time}`);if (raw.comment) lines.push(String(raw.comment));
@@ -224,9 +236,8 @@ function buildImportedJournalData(snapshot){
   const date = journalDate(visit.date_visit), subject = String(visit.spec_name || 'Предмет').trim() || 'Предмет';
   for (const [field, typeLabel] of GRADE_TYPES){
    const rawMark = visit[field];if (typeof rawMark !== 'number' || !Number.isFinite(rawMark) || rawMark <= 0) continue;
-   const key = `${date}:${visit.spec_id ?? subject}:${visit.lesson_number ?? ''}:${field}:${rawMark}`;
-   const score = Math.round(Math.max(1, Math.min(5, rawMark / 12 * 5)) * 100) / 100;
-   grades.push({ id: stableId('grade', key, 1000000000), subject, score, date, note: `TOP Academy: ${rawMark} из 12 · ${typeLabel}${visit.lesson_theme ? ` · ${visit.lesson_theme}` : ''}`, journalMark: rawMark, journalMax: 12, journalType: typeLabel, source: 'top-academy', externalKey: key });
+   const normalized = normalizeJournalMark(rawMark, date), key = `${date}:${visit.spec_id ?? subject}:${visit.lesson_number ?? ''}:${field}:${rawMark}`;
+   grades.push({ id: stableId('grade', key, 1000000000), subject, score: normalized.score, date, note: `TOP Academy: ${rawMark} из ${normalized.max}${normalized.legacy ? ` → ${normalized.score} из 5` : ''} · ${typeLabel}${visit.lesson_theme ? ` · ${visit.lesson_theme}` : ''}`, journalMark: rawMark, journalMax: normalized.max, journalScale: normalized.legacy ? '12→5' : '5', journalType: typeLabel, source: 'top-academy', externalKey: key });
   }
  }
  grades.sort((a, b) => String(b.date).localeCompare(String(a.date)) || a.subject.localeCompare(b.subject, 'ru'));
@@ -236,7 +247,7 @@ function buildImportedJournalData(snapshot){
  const birth = journalDate(raw.birthday);if (birth) profile.birthDate = birth;
  profile.journal = { studentId: raw.student_id ?? null, streamName: raw.stream_name ?? null, groupName: raw.group_name ?? null, level: raw.level ?? null, achievesCount: raw.achieves_count ?? null, registrationDate: raw.registration_date ?? null, lastVisit: raw.last_date_visit ?? null };
  const counts = { events: events.length, scheduleLessons: events.filter(e => e.type === 'Занятие').length, exams: events.filter(e => e.type === 'Экзамен').length, tasks: tasks.length, homework: snapshot.homework?.homework?.length || 0, labs: snapshot.homework?.lab?.length || 0, grades: grades.length, visits: snapshot.visits?.length || 0, timetableSlots: slots.length };
- return { imported: { events, tasks, timetableSlots: slots, grades }, profilePatch: profile, counts, fetchedAt: snapshot.fetchedAt || null, warnings: Array.isArray(snapshot.warnings) ? snapshot.warnings : [] };
+ return { schemaVersion: 2, imported: { events, tasks, timetableSlots: slots, grades }, profilePatch: profile, counts: { ...counts, checkedArchived: (snapshot.homework?.homework?.length || 0) + (snapshot.homework?.lab?.length || 0) - tasks.length }, fetchedAt: snapshot.fetchedAt || null, warnings: Array.isArray(snapshot.warnings) ? snapshot.warnings : [] };
 }
 
 module.exports = { JournalIntegrationError, integrationConfigured, encryptTokens, decryptTokens, loginJournal, refreshJournal, fetchJournalSnapshot, buildImportedJournalData, stableId };

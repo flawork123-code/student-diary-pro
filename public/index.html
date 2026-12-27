@@ -272,6 +272,33 @@ body.dark .s10-pwa-icon{background:#302e5d;color:#d0ccff}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 </style>
+<style>
+/* Grade journal polish: readable five-point marks, calm summary and compact history. */
+.grade-average{position:relative;overflow:hidden;background:linear-gradient(150deg,#5146ce 0%,#6f60ea 55%,#3c8eb4 115%);box-shadow:0 16px 34px #4c43c52e;isolation:isolate}
+.grade-average:before{content:"";position:absolute;width:170px;height:170px;border-radius:50%;right:-78px;top:-82px;background:#ffffff17;border:1px solid #ffffff20;z-index:-1}
+.grade-average:after{content:"";position:absolute;width:105px;height:105px;border-radius:50%;right:-35px;bottom:-55px;background:#ffffff12;z-index:-1}
+.grade-average strong{font-size:52px;line-height:1.05;letter-spacing:-1.8px;text-shadow:0 3px 16px #1f1a6538}
+.grade-average em{font-style:normal;font-size:10px;font-weight:700;margin-top:11px;padding:6px 9px;border-radius:999px;background:#ffffff1f;border:1px solid #ffffff2e;align-self:flex-start;letter-spacing:.2px}
+.dark .grade-average{background:linear-gradient(150deg,#2d2878 0%,#5445cc 52%,#22627e 115%);box-shadow:0 18px 40px #0006;color:#fff}
+.grade-summary{display:block;font-size:10px;font-weight:500;color:var(--muted);margin-top:4px}
+.grade-table-head>div{display:flex;flex-direction:column;gap:1px}
+.grade-row{transition:border-color .18s,transform .18s,background .18s}
+.grade-row:hover{transform:translateY(-1px);border-color:#c6c0f4}
+.dark .grade-row:hover{border-color:#4b5b87}
+.grade-mark{box-shadow:inset 0 0 0 1px #6258df1c;font-variant-numeric:tabular-nums}
+.grade-mark.mark-excellent{background:#dff5ed;color:#14795f}
+.grade-mark.mark-good{background:#e9e6ff;color:#5648cf}
+.grade-mark.mark-warning{background:#fff1d6;color:#98620e}
+.grade-mark.mark-low{background:#ffe5e9;color:#b1364c}
+.dark .grade-mark.mark-excellent{background:#143e35;color:#7ee0c1}
+.dark .grade-mark.mark-good{background:#302b68;color:#c8c2ff}
+.dark .grade-mark.mark-warning{background:#49381c;color:#f5c96e}
+.dark .grade-mark.mark-low{background:#4a2430;color:#ff9eac}
+.grade-bar-track i{background:linear-gradient(90deg,#7667ea,#42bfa8)}
+.grade-bar-row:hover .grade-bar-label{color:var(--text)}
+.grade-more{display:flex;margin:5px auto 0;min-width:220px}
+.grade-note{line-height:1.55;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <div class="launch-screen" id="launchScreen"><div class="launch-orb">✦</div><div class="launch-brand">STUDY<span>SPACE</span></div><p>Твой учебный день — под контролем</p><div class="launch-progress"><i></i></div></div><script>
@@ -389,8 +416,8 @@ body.dark .s10-pwa-icon{background:#302e5d;color:#d0ccff}
 </section>
 <section class="workspace-section" id="gradesSection">
   <div class="section-heading"><div><span class="section-kicker">УЧЕБНЫЕ РЕЗУЛЬТАТЫ</span><h2>Оценки и успеваемость</h2><p>Записывайте результаты и следите за средним баллом.</p></div><button class="btn primary" id="addGradeBtn">＋ Добавить оценку</button></div>
-  <div class="grade-overview"><article class="grade-average"><span>СРЕДНИЙ БАЛЛ</span><strong id="gradeAverage">—</strong><small id="gradeCount">Пока нет оценок</small></article><article class="grade-chart-card"><div class="grade-chart-head"><b>Средний балл по предметам</b><span>Шкала 1–5</span></div><div id="gradeChart" class="grade-chart"><div class="grade-empty">Добавьте первую оценку, чтобы увидеть статистику.</div></div></article></div>
-  <div class="grade-table-wrap"><div class="grade-table-head"><b>Последние оценки</b><span id="gradeTotal" class="muted">0 записей</span></div><div id="gradeList" class="grade-list"></div></div>
+  <div class="grade-overview"><article class="grade-average"><span>СРЕДНИЙ БАЛЛ</span><strong id="gradeAverage">—</strong><small id="gradeCount">Пока нет оценок</small><em id="gradeQuality">Шкала 1–5</em></article><article class="grade-chart-card"><div class="grade-chart-head"><b>Средний балл по предметам</b><span>Шкала 1–5</span></div><div id="gradeChart" class="grade-chart"><div class="grade-empty">Добавьте первую оценку, чтобы увидеть статистику.</div></div></article></div>
+  <div class="grade-table-wrap"><div class="grade-table-head"><div><b>Последние оценки</b><small id="gradeSummary" class="grade-summary"></small></div><span id="gradeTotal" class="muted">0 записей</span></div><div id="gradeList" class="grade-list"></div></div>
 </section>
 
 <section class="workspace-section" id="insightsSection">
@@ -905,10 +932,24 @@ $('stage5Form').addEventListener('submit',e=>{e.preventDefault();const val=id=>$
  if(stage5Kind==='grade'){const subject=val('subject').trim(),obj={id:stage5EditId??nextId(grades),subject,score:Number(val('score')),date:val('date')||stage5Today(),note:val('note').trim()};if(stage5EditId)grades=grades.map(t=>t.id===stage5EditId?obj:t);else grades.push(obj);}
  persistStage4();closeModal('stage5Modal');renderStage4();renderGrades();toast(stage5EditId?'Изменения сохранены':'Запись добавлена');});
 $('stage5Close').addEventListener('click',()=>closeModal('stage5Modal'));$('stage5Cancel').addEventListener('click',()=>closeModal('stage5Modal'));
-function renderGrades(){const avg=grades.length?grades.reduce((a,g)=>a+Number(g.score),0)/grades.length:0;$('gradeAverage').textContent=grades.length?avg.toFixed(2).replace('.',','):'—';$('gradeCount').textContent=grades.length?`${grades.length} ${plural(grades.length,['оценка','оценки','оценок'])}`:'Пока нет оценок';$('gradeTotal').textContent=`${grades.length} ${plural(grades.length,['запись','записи','записей'])}`;
- const by={};grades.forEach(g=>{const k=g.subject.trim();(by[k]??=[]).push(Number(g.score));});const entries=Object.entries(by).map(([subject,arr])=>({subject,avg:arr.reduce((a,b)=>a+b,0)/arr.length,count:arr.length})).sort((a,b)=>b.avg-a.avg);$('gradeChart').innerHTML=entries.length?entries.map(v=>`<div class="grade-bar-row"><span class="grade-bar-label" title="${safeText(v.subject)}">${safeText(v.subject)}</span><div class="grade-bar-track"><i style="width:${v.avg/5*100}%"></i></div><b class="grade-bar-value">${v.avg.toFixed(2).replace('.',',')}</b></div>`).join(''):'<div class="grade-empty">Добавьте первую оценку, чтобы увидеть статистику.</div>';
- const ordered=grades.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));$('gradeList').innerHTML=ordered.length?ordered.map(g=>`<div class="grade-row"><div><div class="grade-subject">${safeText(g.subject)}</div>${g.note?`<div class="grade-note">${safeText(g.note)}</div>`:''}</div><span class="grade-mark">${Number(g.score)}</span><span class="grade-date">${taskDate(g.date)}</span><div class="grade-actions"><button data-grade-edit="${g.id}" title="Изменить">✎</button><button data-grade-delete="${g.id}" title="Удалить">×</button></div></div>`).join(''):'<div class="empty"><b>Оценок пока нет</b><span>Добавьте результат контрольной, теста или экзамена.</span></div>';}
-$('addGradeBtn').addEventListener('click',()=>openStage5Form('grade'));$('gradeList').addEventListener('click',e=>{const b=e.target.closest('[data-grade-edit],[data-grade-delete]');if(!b)return;const id=Number(b.dataset.gradeEdit||b.dataset.gradeDelete);if(b.dataset.gradeEdit)openStage5Form('grade',id);else if(confirm('Удалить эту оценку?')){grades=grades.filter(g=>g.id!==id);persistStage4();renderGrades();toast('Оценка удалена');}});
+let gradeVisibleLimit=12;
+function gradeQualityLabel(avg){return avg>=4.5?'Отлично':avg>=3.5?'Хорошо':avg>=2.5?'Удовлетворительно':'Нужно подтянуть';}
+function renderGrades(){
+ const valid=grades.filter(g=>Number.isFinite(Number(g.score))&&Number(g.score)>=1&&Number(g.score)<=5),avg=valid.length?valid.reduce((a,g)=>a+Number(g.score),0)/valid.length:0;
+ $('gradeAverage').textContent=valid.length?avg.toFixed(2).replace('.',','):'—';
+ $('gradeCount').textContent=valid.length?`${valid.length} ${plural(valid.length,['оценка','оценки','оценок'])}`:'Пока нет оценок';
+ $('gradeQuality').textContent=valid.length?gradeQualityLabel(avg):'Шкала 1–5';
+ const journalCount=valid.filter(g=>g.source==='top-academy').length;
+ $('gradeSummary').textContent=valid.length?`${journalCount?`${journalCount} из журнала TOP Academy`:'Только ваши ручные оценки'}${journalCount&&journalCount<valid.length?` · ${valid.length-journalCount} ${plural(valid.length-journalCount,['ручная','ручные','ручных'])}`:''} · среднее по шкале 1–5`: 'Ручные оценки и импорт из журнала появятся здесь.';
+ const by={};valid.forEach(g=>{const k=String(g.subject||'Предмет').trim();(by[k]??=[]).push(Number(g.score));});
+ const entries=Object.entries(by).map(([subject,arr])=>({subject,avg:arr.reduce((a,b)=>a+b,0)/arr.length,count:arr.length})).sort((a,b)=>b.avg-a.avg||a.subject.localeCompare(b.subject,'ru'));
+ $('gradeChart').innerHTML=entries.length?entries.map(v=>`<div class="grade-bar-row"><span class="grade-bar-label" title="${safeText(v.subject)}">${safeText(v.subject)}</span><div class="grade-bar-track"><i style="width:${Math.max(0,Math.min(100,v.avg/5*100))}%"></i></div><b class="grade-bar-value" title="${v.avg.toFixed(2)} · ${v.count} ${plural(v.count,['оценка','оценки','оценок'])}">${v.avg.toFixed(2).replace('.',',')}</b></div>`).join(''):'<div class="grade-empty">Добавьте первую оценку, чтобы увидеть статистику.</div>';
+ const ordered=valid.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||String(a.subject||'').localeCompare(String(b.subject||''),'ru'));
+ const shown=ordered.slice(0,gradeVisibleLimit);
+ $('gradeTotal').textContent=ordered.length?`Показано ${shown.length} из ${ordered.length}`:'0 записей';
+ $('gradeList').innerHTML=ordered.length?shown.map(g=>{const score=Number(g.score),kind=score>=4.5?'excellent':score>=3.5?'good':score>=2.5?'warning':'low';return `<div class="grade-row"><div><div class="grade-subject">${safeText(g.subject)}</div>${g.note?`<div class="grade-note">${safeText(g.note)}</div>`:''}</div><span class="grade-mark mark-${kind}">${score.toLocaleString('ru-RU',{maximumFractionDigits:2})}</span><span class="grade-date">${taskDate(g.date)}</span><div class="grade-actions"><button data-grade-edit="${g.id}" title="Изменить">✎</button><button data-grade-delete="${g.id}" title="Удалить">×</button></div></div>`;}).join('')+(ordered.length>shown.length?`<button class="btn grade-more" id="gradeShowMore" type="button">Показать ещё ${Math.min(24,ordered.length-shown.length)}</button>`:''):'<div class="empty"><b>Оценок пока нет</b><span>Добавьте результат контрольной, теста или экзамена.</span></div>';
+}
+$('addGradeBtn').addEventListener('click',()=>openStage5Form('grade'));$('gradeList').addEventListener('click',e=>{if(e.target.closest('#gradeShowMore')){gradeVisibleLimit+=24;renderGrades();return;}const b=e.target.closest('[data-grade-edit],[data-grade-delete]');if(!b)return;const id=Number(b.dataset.gradeEdit||b.dataset.gradeDelete);if(b.dataset.gradeEdit)openStage5Form('grade',id);else if(confirm('Удалить эту оценку?')){grades=grades.filter(g=>g.id!==id);persistStage4();renderGrades();toast('Оценка удалена');}});
 // Drag tasks between the three workflow columns.
 const taskStatusByTarget={todoTasks:'todo',doingTasks:'doing',doneTasks:'done'};let draggedTaskId=null;
 $('tasksSection').addEventListener('dragstart',e=>{const card=e.target.closest('.task-card[draggable="true"]');if(!card)return;draggedTaskId=Number(card.dataset.taskId);card.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(draggedTaskId));});
@@ -1551,6 +1592,7 @@ s9RenderAuth();s9RefreshSession();
 
 
 // Optional TOP Academy journal integration. Data stays scoped to the signed-in diary account.
+const TA_IMPORT_VERSION=2;
 let taStatus=null,taBusy=false;
 function taMsg(message,type=''){const el=$('taMessage');if(!el)return;el.textContent=message;el.className='s9-message'+(type?' '+type:'');}
 async function taFetch(pathname,{method='GET',body,timeout=60000}={}){
@@ -1581,7 +1623,7 @@ function taRender(){
  }else if(status?.lastStatus==='reauth'){taMsg('Сессия журнала истекла. Введите логин и пароль ещё раз, чтобы восстановить подключение.','error');}
  else if(!taBusy)taMsg('Журнал ещё не подключён. Введите логин и пароль от journal.top-academy.ru.','');
  const counts=status?.summary?.counts;
- $('taStats').innerHTML=counts?[['Занятия',counts.scheduleLessons],['Экзамены',counts.exams],['Домашние задания',counts.tasks],['Оценки',counts.grades],['Посещения',counts.visits],['Дисциплины в сетке',counts.timetableSlots]].map(([label,value])=>`<div><b>${Number(value)||0}</b><span>${escapeHTML(label)}</span></div>`).join(''):'<div><b>—</b><span>Нет данных</span></div>';
+ $('taStats').innerHTML=counts?[['Занятия',counts.scheduleLessons],['Экзамены',counts.exams],['Активные задания',counts.tasks],['Оценки',counts.grades],['Посещения',counts.visits],['В архиве проверено',counts.checkedArchived||0]].map(([label,value])=>`<div><b>${Number(value)||0}</b><span>${escapeHTML(label)}</span></div>`).join(''):'<div><b>—</b><span>Нет данных</span></div>';
  const warnings=Array.isArray(status?.summary?.warnings)?status.summary.warnings:[];
  $('taWarnings').innerHTML=warnings.map(w=>`<div>! ${escapeHTML(w)}</div>`).join('');
  $('taLastSync').textContent=when?`Последняя синхронизация: ${when}`:'Синхронизация ещё не выполнялась.';
@@ -1591,10 +1633,15 @@ function taRender(){
 async function taLoadStatus(quiet=false){
  if(!s9User){taStatus=null;taRender();return;}
  const user=s9User;if(!quiet)taMsg('Проверяем состояние интеграции…');
- try{const status=await taFetch('/journal/status',{timeout:15000});if(s9User!==user)return;taStatus=status;taRender();const last=status.lastSyncAt?new Date(status.lastSyncAt).getTime():0;if(status.connected&&status.lastStatus!=='reauth'&&(status.lastStatus==='connected'||Date.now()-last>30*60*1000)&&!taBusy){taSync({silent:true});}}
+  try{const status=await taFetch('/journal/status',{timeout:15000});if(s9User!==user)return;taStatus=status;taRender();const last=status.lastSyncAt?new Date(status.lastSyncAt).getTime():0;if(status.connected&&status.lastStatus!=='reauth'&&(status.lastStatus==='connected'||status.summary?.schemaVersion!==TA_IMPORT_VERSION||Date.now()-last>30*60*1000)&&!taBusy){taSync({silent:true});}}
  catch(error){if(s9User===user)taMsg(error.message||'Не удалось проверить интеграцию.','error');}
 }
 function taOnAccountChange(){taStatus=null;taBusy=false;$('taPassword').value='';taRender();taLoadStatus();}
+function taPruneTaskNotices(){
+ const activeIds=new Set(tasks.filter(t=>t.status!=='done').map(t=>String(t.id))),keep=id=>{const match=/^task-(-?\d+)-/.exec(String(id));return !match||activeIds.has(match[1]);};
+ const notices=(Array.isArray(s6State.notices)?s6State.notices:[]).filter(n=>keep(n.id)),sent={};for(const [id,value] of Object.entries(s6State.sent||{}))if(keep(id))sent[id]=value;
+ if(notices.length!==(s6State.notices||[]).length||Object.keys(sent).length!==Object.keys(s6State.sent||{}).length){s6State.notices=notices;s6State.sent=sent;s6Save();if(typeof s6RenderNotices==='function')s6RenderNotices();}
+}
 function taApplyImport(result){
  const isImported=x=>x&&x.source==='top-academy';
  const oldEvents=new Map(events.filter(isImported).map(e=>[e.externalKey,e])),oldTasks=new Map(tasks.filter(isImported).map(t=>[t.externalKey,t]));
@@ -1603,12 +1650,14 @@ function taApplyImport(result){
  timetableSlots=[...timetableSlots.filter(t=>!isImported(t)),...result.imported.timetableSlots];
  grades=[...grades.filter(g=>!isImported(g)),...result.imported.grades];
  studentProfile={...studentProfile,...result.profilePatch};
+ taPruneTaskNotices();
  persistStage4();persist();log('Журнал TOP Academy',`Импортировано: занятия ${result.counts.scheduleLessons}, экзамены ${result.counts.exams}, задания ${result.counts.tasks}, оценки ${result.counts.grades}`);renderProfile();renderAll();
 }
 function taRemoveImported(){
  const keep=x=>!x||x.source!=='top-academy';
  events=events.filter(keep);tasks=tasks.filter(keep);timetableSlots=timetableSlots.filter(keep);grades=grades.filter(keep);
  if(studentProfile?.journal)studentProfile={...studentProfile,journal:undefined};
+ taPruneTaskNotices();
  persistStage4();persist();log('Журнал TOP Academy','Интеграция отключена, импортированные записи удалены');renderProfile();renderAll();
 }
 async function taSync({silent=false}={}){
@@ -1619,7 +1668,7 @@ async function taSync({silent=false}={}){
   const result=await taFetch('/journal/sync',{method:'POST',body:{},timeout:180000});
   if(!s9User)return;
   taApplyImport(result);
-  taStatus={...(taStatus||{}),configured:true,connected:true,lastStatus:'ok',lastError:null,lastSyncAt:result.fetchedAt,summary:{counts:result.counts,warnings:result.warnings,fetchedAt:result.fetchedAt}};
+  taStatus={...(taStatus||{}),configured:true,connected:true,lastStatus:'ok',lastError:null,lastSyncAt:result.fetchedAt,summary:{schemaVersion:result.schemaVersion||TA_IMPORT_VERSION,counts:result.counts,warnings:result.warnings,fetchedAt:result.fetchedAt}};
   taBusy=false;taRender();taMsg(`Журнал синхронизирован: занятия ${result.counts.scheduleLessons}, экзамены ${result.counts.exams}, задания ${result.counts.tasks}, оценки ${result.counts.grades}.`,'ok');
   if(result.warnings?.length)toast(`Журнал загружен с предупреждениями: ${result.warnings.length}`,'error');else if(!silent)toast('Данные журнала импортированы в дневник');
  }catch(error){
