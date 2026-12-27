@@ -281,7 +281,11 @@ const journalSyncLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, mess
 
 function sendJournalError(req, res, error) {
  if (!(error instanceof journal.JournalIntegrationError)) {
-  console.error('Journal integration failure:', error?.message || error);
+  console.error('Journal integration failure:', error?.stack || error);
+  try {
+   db.prepare('UPDATE journal_integrations SET last_status=?,last_error=?,updated_at=CURRENT_TIMESTAMP WHERE user_id=?')
+    .run('error', 'Внутренняя ошибка интеграции с журналом. Попробуйте синхронизацию ещё раз.', req.user.id);
+  } catch {}
   return res.status(500).json({ error: 'Внутренняя ошибка интеграции с журналом.', code: 'JOURNAL_INTERNAL_ERROR' });
  }
  try {

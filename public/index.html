@@ -652,7 +652,7 @@ body.dark .list-modal-head{background:linear-gradient(135deg,#1b2540 0%,#151f36 
     </article>
     <article class="s9-card">
       <h3>Данные из журнала</h3>
-      <p class="s9-muted">Импортируются занятия и экзамены в календарь, недельная сетка, домашние задания и лабораторные в задачи, оценки и профиль. Оценки TOP Academy переводятся из 12-балльной шкалы в 5-балльную, исходный балл сохраняется в примечании.</p>
+      <p class="s9-muted">Импортируются занятия и экзамены в календарь, недельная сетка, домашние задания и лабораторные в задачи, оценки и профиль. Оценки с 31 августа 2024 приходят уже по 5-балльной шкале, более старые баллы 1–12 переводятся в 5-балльную. Исходный балл сохраняется в примечании.</p>
       <div class="s12-kpis" id="taStats"><div><b>—</b><span>Нет данных</span></div></div>
       <small class="s12-status" id="taLastSync">Синхронизация ещё не выполнялась.</small>
       <div class="s12-checks" id="taWarnings"></div>
@@ -1849,6 +1849,7 @@ async function taFetch(pathname,{method='GET',body,timeout=60000}={}){
 }
 function taFormatTime(value){if(!value)return '';const date=new Date(value);return Number.isNaN(date.getTime())?String(value):date.toLocaleString('ru-RU');}
 function taRender(){
+ let when='';
  const status=taStatus,user=!!s9User,configured=status?status.configured!==false:true,connected=Boolean(user&&status?.connected&&status.lastStatus!=='reauth');
  $('taNeedLogin').hidden=user;
  $('taDisconnected').hidden=!user||!configured||connected;
@@ -1856,8 +1857,8 @@ function taRender(){
  if(!configured){$('taNeedLogin').hidden=true;taMsg('Интеграция с журналом ещё не настроена на сервере.','error');return;}
  if(!user){taMsg('Войдите в свой аккаунт Student Diary Pro, чтобы подключить журнал.','');return;}
  if(connected){
-  $('taAccount').textContent=status.username||'Журнал TOP Academy';$('taAvatar').textContent=(status.username||'T').charAt(0).toUpperCase();
-  const when=taFormatTime(status.lastSyncAt);
+ $('taAccount').textContent=status.username||'Журнал TOP Academy';$('taAvatar').textContent=(status.username||'T').charAt(0).toUpperCase();
+  when=taFormatTime(status.lastSyncAt);
   $('taStatusText').textContent=status.lastStatus==='ok'?`Подключён · данные обновлены ${when||'только что'}`:status.lastStatus==='error'?`Подключён · последняя синхронизация не удалась`:'Подключён';
   if(status.lastStatus==='error'&&status.lastError)taMsg('Не удалось обновить данные: '+status.lastError,'error');else if(status.lastStatus==='ok')taMsg(`Данные журнала синхронизированы${when?' · '+when:''}.`,'ok');else taMsg('Журнал подключён. Запускаем первую загрузку данных…','');
  }else if(status?.lastStatus==='reauth'){taMsg('Сессия журнала истекла. Введите логин и пароль ещё раз, чтобы восстановить подключение.','error');}

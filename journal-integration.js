@@ -140,15 +140,22 @@ async function fetchJournalSnapshot(initialTokens, { now = Date.now() } = {}){
   const rawCounters = await getJson(`/count/homework?type=${typeCode}`, []);
   if (Array.isArray(rawCounters)) counters[typeName] = rawCounters;
   const expectedOf = status => {const item = Array.isArray(rawCounters) ? rawCounters.find(x => x && x.counter_type === status) : null;return item && Number.isFinite(Number(item.counter)) ? Number(item.counter) : null;};
+  const byId = new Map();
   for (const [status, name] of statuses){
    const expected = expectedOf(status);
    if (expected === 0) continue;
-   const seen = new Set(), byId = new Map();
+   const seen = new Set();
    let complete = false;
    for (let page = 1; page <= maxPages; page++){
     const items = await getJson(`/homework/operations/list?page=${page}&status=${status}&type=${typeCode}`, []);
     if (!Array.isArray(items) || !items.length){complete = true;break;}
-    for (const item of items){if (item && item.id !== undefined && !seen.has(String(item.id))){seen.add(String(item.id));byId.set(String(item.id), item);}}
+    for (const item of items){
+     if (!item || item.id === undefined) continue;
+     const id = String(item.id);
+     if (!seen.has(id)) seen.add(id);
+     // The same assignment may appear in several journal statuses. Keep the first actionable copy.
+     if (!byId.has(id)) byId.set(id, item);
+    }
     if (expected !== null && seen.size >= expected){complete = true;break;}
     if (page < maxPages) await sleep(100);
    }
