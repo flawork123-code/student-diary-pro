@@ -14,7 +14,7 @@ function openSettings(){$('apiKey').value=settings.apiKey;$('model').value=setti
 
 function saveSettings(){settings={apiKey:$('apiKey').value.trim(),model:$('model').value};persistSettings();closeModal('settingsModal');toast('Настройки сохранены');}
 
-function clearAll(){if(!confirm('Удалить все записи, журнал действий, план подготовки и рекомендации? Это нельзя отменить.'))return;events=[];logs=[];tasks=[];timetableSlots=[];semesterGoals=[];studentProfile={};grades=[];s12Prefs={};s12Achievements={};chatHistory=[];aiCenter=aiNormalizeCenter(null);aiPlanNotice='';aiSaveLocal();s12SavePrefs();persistStage4();persist();persistLogs();renderProfile();renderAll();closeModal('settingsModal');toast('Данные очищены');}
+function clearAll(){if(!confirm('Удалить все записи, журнал действий, план подготовки, рекомендации и корзину? Это нельзя отменить.'))return;events=[];logs=[];tasks=[];timetableSlots=[];semesterGoals=[];studentProfile={};grades=[];s12Prefs={};s12Achievements={};chatHistory=[];aiCenter=aiNormalizeCenter(null);aiPlanNotice='';aiSaveLocal();trash=[];trashSaveLocal();s12SavePrefs();persistStage4();persist();persistLogs();renderProfile();renderAll();closeModal('settingsModal');toast('Данные очищены');}
 
 $('settingsBtn').addEventListener('click',openSettings);
 

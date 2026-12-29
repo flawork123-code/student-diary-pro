@@ -14,7 +14,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101322">
-<title>Student Diary Pro — Stage 20</title>
+<title>Student Diary Pro — Stage 22</title>
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/ai-center.css">
 </head>
@@ -105,6 +105,7 @@
     <button class="btn primary" id="addTaskBtn">＋ Новая задача</button>
   </div>
   <div class="task-summary" id="taskSummary"></div>
+  <div class="task-toolbar"><label class="list-filter task-subject-filter" for="taskSubjectFilter"><span>Предмет</span><select class="field" id="taskSubjectFilter"><option value="">Все предметы</option></select></label><span class="task-subject-count" id="taskSubjectCount">Задачи по всем предметам</span><button class="btn" type="button" id="taskArchiveBtn">Архив выполненных</button></div>
   <div class="task-board">
     <div class="task-column"><div class="task-column-head"><span class="task-state todo-state"></span><b>К выполнению</b><span id="todoTaskCount">0</span></div><div id="todoTasks" class="task-list"></div></div>
     <div class="task-column"><div class="task-column-head"><span class="task-state doing-state"></span><b>В процессе</b><span id="doingTaskCount">0</span></div><div id="doingTasks" class="task-list"></div></div>
@@ -171,6 +172,7 @@
     <button class="ai-tab" id="aiTabPlan" type="button" role="tab" aria-selected="false" aria-controls="aiPanelPlan" data-ai-tab="plan">Подготовка</button>
     <button class="ai-tab" id="aiTabRecommendations" type="button" role="tab" aria-selected="false" aria-controls="aiPanelRecommendations" data-ai-tab="recommendations">Рекомендации <span class="ai-tab-badge" id="aiRecommendationsTabBadge" hidden></span></button>
     <button class="ai-tab" id="aiTabJournal" type="button" role="tab" aria-selected="false" aria-controls="aiPanelJournal" data-ai-tab="journal">Журнал</button>
+    <button class="ai-tab" id="aiTabReliability" type="button" role="tab" aria-selected="false" aria-controls="aiPanelReliability" data-ai-tab="reliability">Надёжность <span class="ai-tab-badge" id="aiReliabilityTabBadge" hidden></span></button>
     <button class="ai-tab" id="aiTabChat" type="button" role="tab" aria-selected="false" aria-controls="aiPanelChat" data-ai-tab="chat">Чат</button>
   </div>
   <div class="ai-panel" id="aiPanelOverview" role="tabpanel" aria-labelledby="aiTabOverview" data-ai-panel="overview"><div class="ai-loading">Собираем картину учёбы…</div></div>
@@ -205,6 +207,7 @@
     </div>
   </div>
   <div class="ai-panel" id="aiPanelJournal" role="tabpanel" aria-labelledby="aiTabJournal" data-ai-panel="journal" hidden><div id="aiJournal"><div class="ai-card"><div class="ai-empty">Проверяем состояние журнала TOP Academy…</div></div></div></div>
+  <div class="ai-panel" id="aiPanelReliability" role="tabpanel" aria-labelledby="aiTabReliability" data-ai-panel="reliability" hidden><div id="aiReliability"><div class="ai-card"><div class="ai-empty">Загружаем центр надёжности…</div></div></div></div>
   <div class="ai-panel" id="aiPanelChat" role="tabpanel" aria-labelledby="aiTabChat" data-ai-panel="chat" hidden>
     <div class="ai-chat-layout">
       <article class="ai-card ai-chat-card">
@@ -222,6 +225,12 @@
           <button class="ai-chip" type="button" data-ai-prompt="Составь план на неделю">🗓 Составь план на неделю</button>
           <button class="ai-chip" type="button" data-ai-prompt="Какие задачи просрочены?">⏰ Просроченные задачи</button>
           <button class="ai-chip" type="button" data-ai-prompt="Как дела с журналом?">◈ Статус журнала TOP Academy</button>
+        </div>
+        <div class="ai-explain-box">
+          <h3>Объяснить тему</h3>
+          <p class="ai-muted">Введите тему или задание — помощник разберёт её по шагам.</p>
+          <input class="field" id="aiExplainInput" placeholder="Например: законы Ньютона" maxlength="160" autocomplete="off">
+          <button class="btn" type="button" id="aiExplainBtn">✦ Объяснить</button>
         </div>
         <div class="ai-note">AI-центр анализирует данные локально и не отправляет их в облако без вашего запроса. Для свободного диалога с GPT добавьте ключ OpenAI в настройках.</div>
       </aside>
@@ -278,9 +287,11 @@
           <label class="s9-field">Пароль<input id="s9Password" type="password" autocomplete="current-password" required minlength="10" maxlength="128" placeholder="Не менее 10 символов"></label>
           <div class="s9-actions"><button class="btn primary" type="submit" id="s9Submit">Войти</button><button class="btn" type="button" id="s9ToggleMode">Создать аккаунт</button></div>
         </form>
+        <button class="btn s9-forgot" type="button" id="s9Forgot">Забыли пароль?</button>
       </div>
       <div id="s9LoggedIn" hidden>
         <div class="s9-user"><span class="s9-avatar" id="s9Avatar">U</span><div><b id="s9UserEmail">Аккаунт</b><small>Вы вошли в систему</small></div></div>
+        <div class="s9-verify" id="s9VerifyRow"><span class="s9-verify-badge" id="s9EmailBadge">Проверяем почту…</span><button class="btn" type="button" id="s9ResendVerify" hidden>Подтвердить почту</button></div>
         <div class="s9-actions"><button class="btn" id="s9SyncNow">Синхронизировать сейчас</button><button class="btn" id="s9Logout">Выйти</button></div>
       </div>
       <div class="s9-message" id="s9Message" role="status" aria-live="polite">Проверяем подключение к серверу…</div>
@@ -436,6 +447,22 @@
   <div class="modal-actions"><button class="btn" id="clearLog">Очистить журнал</button></div>
 </section></div>
 <div class="overlay" id="stage5Modal" role="dialog" aria-modal="true" aria-labelledby="stage5ModalTitle"><section class="modal"><div class="modal-head"><h2 id="stage5ModalTitle">Новая запись</h2><button class="close" type="button" id="stage5Close" aria-label="Закрыть">×</button></div><form id="stage5Form"><div id="stage5Fields"></div><div class="modal-actions"><button type="button" class="btn" id="stage5Cancel">Отмена</button><button type="submit" class="btn primary">Сохранить</button></div></form></section></div>
+<div class="overlay" id="taskDetailModal" role="dialog" aria-modal="true" aria-labelledby="taskDetailTitle"><section class="modal wide task-detail-modal">
+  <div class="modal-head"><h2 id="taskDetailTitle">Задача</h2><button class="close" type="button" data-close="taskDetailModal" aria-label="Закрыть">×</button></div>
+  <div id="taskDetailBody" class="task-detail-body"></div>
+</section></div>
+<div class="overlay" id="passwordResetModal" role="dialog" aria-modal="true" aria-labelledby="passwordResetTitle"><section class="modal">
+  <div class="modal-head"><h2 id="passwordResetTitle">Восстановление пароля</h2><button class="close" type="button" data-close="passwordResetModal" aria-label="Закрыть">×</button></div>
+  <div id="passwordResetRequestBlock">
+    <p class="hint">Укажите почту аккаунта — мы отправим ссылку для создания нового пароля. Ссылка действует 30 минут.</p>
+    <form id="passwordResetRequestForm" class="s9-form"><label class="s9-field">Электронная почта<input id="passwordResetEmail" type="email" autocomplete="email" required maxlength="254" placeholder="name@example.com"></label><div class="s9-actions"><button class="btn primary" type="submit" id="passwordResetRequestBtn">Отправить ссылку</button></div></form>
+  </div>
+  <div id="passwordResetCompleteBlock" hidden>
+    <p class="hint">Придумайте новый пароль. После сохранения все активные сессии будут завершены.</p>
+    <form id="passwordResetCompleteForm" class="s9-form"><label class="s9-field">Новый пароль<input id="passwordResetNew" type="password" autocomplete="new-password" required minlength="10" maxlength="128" placeholder="Не менее 10 символов"></label><label class="s9-field">Повторите пароль<input id="passwordResetConfirm" type="password" autocomplete="new-password" required minlength="10" maxlength="128"></label><div class="s9-actions"><button class="btn primary" type="submit" id="passwordResetSubmitBtn">Сменить пароль</button><button class="btn" type="button" id="passwordResetBack">К входу</button></div></form>
+  </div>
+  <div class="s9-message" id="passwordResetMessage" role="status" aria-live="polite"></div>
+</section></div>
 <div class="toastbox" id="toasts" aria-live="polite"></div>
 
 <script src="/js/core.js"></script>
@@ -446,6 +473,7 @@
 <script src="/js/journal.js"></script>
 <script src="/js/ai-center.js"></script>
 <script src="/js/sync.js"></script>
+<script src="/js/reliability.js"></script>
 <script src="/js/interface.js"></script>
 <script src="/js/app.js"></script>
 </body>

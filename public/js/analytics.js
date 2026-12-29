@@ -79,7 +79,7 @@ function handleGradeAction(e){
  const b=e.target.closest('[data-grade-edit],[data-grade-delete]');if(!b)return;
  const id=Number(b.dataset.gradeEdit||b.dataset.gradeDelete);
  if(b.dataset.gradeEdit)openStage5Form('grade',id);
- else if(confirm('Удалить эту оценку?')){grades=grades.filter(g=>g.id!==id);persistStage4();renderGrades();toast('Оценка удалена');}
+ else{const item=grades.find(g=>g.id===id);if(!item||!confirm(`Удалить оценку по предмету «${item.subject}» (${item.score})? Она переместится в корзину.`))return;trashAdd('grade',item);grades=grades.filter(g=>g.id!==id);log('В корзину',`Оценка: ${item.subject} — ${item.score}`);persistStage4();renderGrades();renderAll();toast('Оценка перемещена в корзину');}
 }
 
 function s12RenderAnalytics(){

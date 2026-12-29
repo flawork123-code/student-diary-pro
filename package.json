@@ -1,13 +1,13 @@
 {
   "name": "student-diary-pro",
-  "version": "20.4.0",
+  "version": "20.5.0",
   "private": true,
-  "description": "Student Diary Pro with modular frontend, AI study center, account-isolated revision-safe sync and read-only TOP Academy journal integration",
+  "description": "Student Diary Pro with modular frontend, AI study center, reliable sync, cloud history, security controls and read-only TOP Academy journal integration",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "check": "node --check server.js && node --check journal-integration.js && node --check public/sw.js && node scripts/check-frontend.js"
+    "check": "node --check server.js && node --check journal-integration.js && node --check mailer.js && node --check public/sw.js && node scripts/check-frontend.js"
   },
   "engines": {
     "node": ">=20"

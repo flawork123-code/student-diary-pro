@@ -34,7 +34,7 @@ function editEvent(id){const e=events.find(x=>x.id===Number(id));if(!e)return;$(
 
 function saveEvent(ev){ev.preventDefault();const id=$('eventId').value,title=$('eventTitle').value.trim(),type=$('eventType').value,date=$('eventDate').value,desc=$('eventDesc').value.trim();if(!title||!date){toast('Заполните обязательные поля','error');return;}const parsed=new Date(date);if(Number.isNaN(parsed.getTime())){toast('Проверьте дату и время','error');return;}if(id){const item=events.find(e=>e.id===Number(id));if(!item)return;Object.assign(item,{title,type,date:parsed.toISOString(),desc});log('Изменение',title);toast('Запись обновлена');}else{const duplicate=events.some(e=>e.title.toLocaleLowerCase()===title.toLocaleLowerCase()&&e.type===type&&Math.abs(new Date(e.date)-parsed)<300000);if(duplicate&&!confirm('Похоже, такая запись уже есть. Всё равно добавить?'))return;const nextId=Math.max(0,...events.map(e=>Number(e.id)||0))+1;events.push({id:nextId,title,type,date:parsed.toISOString(),desc});log('Добавление',title);toast('Запись добавлена');}persist();closeModal('eventModal');renderAll();}
 
-function deleteEvent(id){const item=events.find(e=>e.id===Number(id));if(!item||!confirm(`Удалить запись «${item.title}»?`))return;events=events.filter(e=>e.id!==Number(id));persist();log('Удаление',item.title);renderAll();toast('Запись удалена');}
+function deleteEvent(id){const item=events.find(e=>e.id===Number(id));if(!item||!confirm(`Удалить запись «${item.title}»? Она переместится в корзину, откуда её можно восстановить.`))return;trashAdd('event',item);events=events.filter(e=>e.id!==Number(id));persist();log('В корзину',`Запись: ${item.title}`);renderAll();toast('Запись перемещена в корзину');}
 
 $('addBtn').addEventListener('click',newEvent);
 

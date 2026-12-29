@@ -133,3 +133,48 @@ function s12SavePrefs(){
  stateSet('studentDiary.stage12.preferences',prefs);stateSet('studentDiary.stage12.achievements',achievements);
  if(changed&&typeof s12QueueSync==='function')s12QueueSync();
 }
+
+/* Safe-delete bin: records removed from the diary stay recoverable for a while. */
+const TRASH_KEY='studentDiary.trash';
+const TRASH_LIMIT=100;
+const TRASH_TYPES=['event','task','grade','goal'];
+
+function normalizeTrash(raw){
+ const out=[],seen=new Set();
+ for(const entry of Array.isArray(raw)?raw:[]){
+  if(!entry||typeof entry!=='object'||!TRASH_TYPES.includes(entry.type)||!entry.data||typeof entry.data!=='object')continue;
+  let id=String(entry.id||'').trim().slice(0,80);
+  if(!id||seen.has(id))id='trash-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
+  while(seen.has(id))id+='-'+Math.random().toString(36).slice(2,4);
+  seen.add(id);
+  const deleted=new Date(entry.deletedAt);
+  out.push({id,type:entry.type,label:String(entry.label||'Запись').slice(0,160),deletedAt:Number.isNaN(deleted.getTime())?new Date().toISOString():deleted.toISOString(),data:JSON.parse(JSON.stringify(entry.data))});
+  if(out.length>=TRASH_LIMIT)break;
+ }
+ return out;
+}
+
+let trash=[];
+try{trash=normalizeTrash(JSON.parse(localStorage.getItem(TRASH_KEY)||'[]'));}catch{trash=[];}
+
+function trashSaveLocal(){try{stateSet(TRASH_KEY,JSON.stringify(trash));}catch{}}
+
+function persistTrash(){
+ trash=normalizeTrash(trash);
+ trashSaveLocal();
+ if(typeof s12QueueSync==='function')s12QueueSync();
+ if(typeof s8ScheduleSnapshot==='function')s8ScheduleSnapshot();
+}
+
+function trashAdd(type,item){
+ if(!item||!TRASH_TYPES.includes(type))return null;
+ const entry={id:'trash-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),type,label:String(item.title||item.subject||'Запись').slice(0,160),deletedAt:new Date().toISOString(),data:JSON.parse(JSON.stringify(item))};
+ trash.unshift(entry);
+ trash=trash.slice(0,TRASH_LIMIT);
+ persistTrash();
+ return entry;
+}
+
+function trashRemove(id){trash=trash.filter(entry=>String(entry.id)!==String(id));persistTrash();}
+
+function trashClear(){trash=[];persistTrash();}

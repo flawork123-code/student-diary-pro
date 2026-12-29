@@ -7,11 +7,12 @@ const AI_CENTER_VERSION=1;
 const AI_DEFAULT_SETTINGS={weeklyHours:8,blocksPerDay:2,sessionMinutes:45,startHour:16};
 const AI_PLAN_TYPES=['task','exam','subject','other'];
 const AI_SESSION_OPTIONS=[25,45,60];
-const AI_TABS=['overview','grades','tasks','plan','recommendations','journal','chat'];
+const AI_TABS=['overview','grades','tasks','plan','recommendations','journal','reliability','chat'];
 
 let aiActiveTab='overview';
 let aiPlanNotice='';
 let aiVisibleRecommendations=[];
+let aiTaskSubjectFilter='';
 
 function aiClamp(value,min,max,fallback){const number=Number(value);return Number.isFinite(number)?Math.min(max,Math.max(min,number)):fallback;}
 function aiRoundHalf(value){return Math.round(value*2)/2;}
@@ -183,6 +184,14 @@ function aiUpcomingLoad(){
   planMinutes:aiCenter.plan.filter(item=>!item.done&&new Date(item.date).getTime()>=start&&new Date(item.date).getTime()<end).reduce((sum,item)=>sum+Number(item.minutes||0),0),
   busiest
  };
+}
+
+function aiLoadAdvice(load){
+ if(!load.total)return 'На ближайшую неделю событий нет — можно спокойно заняться задачами и подготовкой.';
+ if(load.busiest&&load.busiest[1]>=5)return `Пик нагрузки — ${aiDayLabel(load.busiest[0])}: ${load.busiest[1]} ${plural(load.busiest[1],['событие','события','событий'])}. Перенесите часть дел или запланируйте короткие блоки.`;
+ if(load.total>=12)return 'Неделя насыщенная. Распределите подготовку по более свободным дням и оставьте время на отдых.';
+ if(load.busiest&&load.busiest[1]>=4)return `Обратите внимание на ${aiDayLabel(load.busiest[0])}: ${load.busiest[1]} ${plural(load.busiest[1],['событие','события','событий'])}. Разгрузите день, если возможно.`;
+ return 'Нагрузка распределена достаточно равномерно — можно двигаться по плану.';
 }
 
 function aiOpenTasksSummaryText(){
@@ -395,7 +404,7 @@ function aiRemovePlanItem(id){
 
 function aiRecommendations(){
  const today=localDayKey(),recs=[];
- const over=aiOverdueTasks(),dueSoon=aiDueSoonTasks(3),analysis=aiGradeAnalysis(),weak=aiWeakSubjects(analysis),exams=aiUpcomingExams(14),plan=aiPlanStats();
+ const over=aiOverdueTasks(),dueSoon=aiDueSoonTasks(3),analysis=aiGradeAnalysis(),weak=aiWeakSubjects(analysis),exams=aiUpcomingExams(14),plan=aiPlanStats(),load=aiUpcomingLoad();
  if(over.length)recs.push({id:'overdue',tone:'danger',icon:'!',title:'Разберитесь с просроченными заданиями',text:`${over.length} ${plural(over.length,['задача','задачи','задач'])} уже с истёкшим сроком. Начните с «${over[0].title}»: отметьте выполнение, перенесите срок на завтра или разбейте на шаги.`,action:{type:'tab',value:'tasks',label:'Открыть просроченные',primary:true}});
  if(dueSoon.length)recs.push({id:'deadlines',tone:'warn',icon:'◷',title:'Ближайшие дедлайны',text:`В течение трёх дней нужно завершить ${dueSoon.length} ${plural(dueSoon.length,['задачу','задачи','задач'])}: ${dueSoon.slice(0,2).map(task=>`«${task.title}» — ${aiDueLabel(task.due).toLowerCase()}`).join('; ')}. Выделите под них отдельные блоки.`,action:{type:'tab',value:'tasks',label:'Посмотреть сроки'}});
  if(exams.length){const exam=exams[0],days=Math.max(0,Math.ceil((new Date(exam.date).getTime()-Date.now())/86400000));recs.push({id:'exam-soon',tone:'exam',icon:'★',title:`Скоро экзамен: ${exam.title}`,text:`До экзамена ${days} ${plural(days,['день','дня','дней'])}. AI-центр добавит в план 2–3 блока подготовки с учётом свободных часов.`,action:{type:'generate-plan',label:'Составить план'}});}
@@ -418,6 +427,9 @@ function aiRecommendations(){
    else if(!last||Date.now()-last>24*60*60*1000)recs.push({id:'journal-stale',tone:'warn',icon:'◈',title:'Данные журнала устарели',text:last?`Последняя синхронизация была ${taFormatTime(status.lastSyncAt)}. Обновите данные, чтобы оценки и сроки были актуальными.`:'Журнал подключён, но данные ещё не загружены. Запустите синхронизацию.',action:{type:'journal-sync',label:'Синхронизировать журнал'}});
   }
  }
+ if(load.busiest&&load.busiest[1]>=4)recs.push({id:'load-peak',tone:'warn',icon:'▥',title:`Насыщенный день: ${aiDayLabel(load.busiest[0])}`,text:`${aiLoadAdvice(load)} Задач со сроком на неделе: ${load.tasksDue}.`,action:{type:'tab',value:'plan',label:'Открыть план'}});
+ else if(load.total>=12)recs.push({id:'load-heavy',tone:'warn',icon:'▥',title:'Неделя получается насыщенной',text:`${aiLoadAdvice(load)} Блоков подготовки в плане: ${load.planMinutes} мин.`,action:{type:'tab',value:'plan',label:'Открыть план'}});
+ if(analysis.trend&&analysis.trend.diff<-0.15)recs.push({id:'trend-down',tone:'danger',icon:'↘',title:'Средний балл снижается',text:`За последние ${analysis.trend.window} оценок средний балл снизился на ${analysis.trend.diff.toFixed(2).replace('.',',')}. Стоит вернуться к повторению слабых тем и разобрать ошибки.`,action:{type:'tab',value:'grades',label:'Открыть оценки'}});
  if(analysis.trend&&analysis.trend.diff>0.15)recs.push({id:'trend-up',tone:'good',icon:'↗',title:'Оценки растут',text:`Средний балл за последние ${analysis.trend.window} оценок вырос на +${analysis.trend.diff.toFixed(2).replace('.',',')}. Сохраняйте текущий подход к подготовке.`,action:{type:'tab',value:'grades',label:'Открыть оценки'}});
  if(!events.length&&!tasks.length&&!grades.length&&!aiCenter.plan.length)recs.push({id:'start',tone:'',icon:'＋',title:'Начните вести учёбу в AI-центре',text:'Добавьте первую задачу или оценку — AI-центр начнёт следить за сроками, анализировать успеваемость и предлагать план подготовки.',action:{type:'add-task',label:'Добавить задачу',primary:true}});
  if(!recs.length)recs.push({id:'positive',tone:'good',icon:'✓',title:'Учебная ситуация под контролем',text:'Просроченных задач и срочных дедлайнов нет, оценки стабильны, данные журнала актуальны. Хороший момент, чтобы поработать над целями семестра или отдохнуть.',action:{type:'tab',value:'overview',label:'К обзору'}});
@@ -491,7 +503,7 @@ function aiRenderOverview(){
  const hasAny=Boolean(events.length||tasks.length||grades.length||aiCenter.plan.length);
  const ringColor=readiness.score===null?'var(--primary)':readiness.score>=75?'#35c99a':readiness.score>=50?'#f5b94c':'#ff6b7d';
  const kpis=[
-  {label:'Средний балл',value:analysis.avg!==null?aiFmtScore(analysis.avg):'—',hint:analysis.count?`${analysis.count} ${plural(analysis.count,['оценка','оценки','оценок'])}`:'оценок пока нет',tone:analysis.avg===null?'':analysis.avg>=4.5?'good':analysis.avg<3.5?'danger':''},
+  {label:'Средний балл',value:analysis.avg!==null?aiFmtScore(analysis.avg):'—',hint:analysis.count?`${analysis.count} ${plural(analysis.count,['оценка','оценки','оценок'])}${analysis.trend?` · ${analysis.trend.diff>0?'+':''}${analysis.trend.diff.toFixed(2).replace('.',',')}`:''}`:'оценок пока нет',tone:analysis.avg===null?'':analysis.avg>=4.5?'good':analysis.avg<3.5?'danger':''},
   {label:'Просрочено',value:String(over.length),hint:over.length?'Автоматически найдено по срокам':'Просроченных заданий нет',tone:over.length?'danger':'good'},
   {label:'Дедлайны ≤ 3 дней',value:String(dueSoon.length),hint:dueSoon.length?'Ближайшие сроки по задачам':'Срочных сроков нет',tone:dueSoon.length?'warn':'good'},
   {label:'План подготовки',value:stats.total?`${stats.done}/${stats.total}`:'—',hint:stats.total?`${stats.progress}% выполнено · ${stats.minutesTotal} мин`:'план ещё не составлен',tone:stats.total&&stats.progress>=100?'good':stats.total?'':'warn'}
@@ -500,7 +512,7 @@ function aiRenderOverview(){
  const partsHtml=readiness.parts.map(part=>`<div class="ai-breakdown-row"><div class="ai-breakdown-label"><span>${escapeHTML(part.label)}</span><b>${escapeHTML(part.detail)}</b></div><div class="ai-meter ${part.score>=70?'':part.score>=45?'warn':'danger'}"><i style="width:${Math.max(0,Math.min(100,Math.round(part.score)))}%"></i></div></div>`).join('');
  const priorityHtml=priorities.length?`<div class="ai-priority-list">${priorities.map(priority=>`<button class="ai-priority ${priority.tone}" type="button" data-ai-goto="${priority.tab}"><span class="ai-priority-icon">${priority.icon}</span><span class="ai-priority-body"><b>${escapeHTML(priority.title)}</b><small>${escapeHTML(priority.meta)}</small></span><span class="ai-priority-arrow">→</span></button>`).join('')}</div>`:`<div class="ai-empty"><b>Срочных дел нет</b>${stats.total?'План подготовки составлен — двигайтесь по блокам в удобном темпе.':'Добавьте задачи или составьте план, чтобы увидеть фокус на ближайшие дни.'}</div>`;
  const loadHtml=[['Событий за 7 дней',load.total],['Занятий',load.lessons],['Экзаменов',load.exams],['Задач со сроком',load.tasksDue]].map(([label,value])=>`<div class="ai-load-item"><span>${escapeHTML(label)}</span><b>${value}</b></div>`).join('')+`<div class="ai-load-item"><span>Блоков подготовки</span><b>${stats.total?`${load.planMinutes} мин`:'—'}</b></div>`;
- const busiest=load.busiest?`<p class="ai-muted">Самая насыщенная дата: ${escapeHTML(aiDayLabel(load.busiest[0]))} — ${load.busiest[1]} ${plural(load.busiest[1],['событие','события','событий'])}.</p>`:'<p class="ai-muted">На ближайшую неделю событий в календаре нет.</p>';
+ const busiest=`<p class="ai-muted">${escapeHTML(aiLoadAdvice(load))}</p>`;
  const onboarding=!hasAny?`<div class="ai-onboarding"><b>AI-центр готов к работе</b>Добавьте задачу или оценку либо подключите журнал TOP Academy — рекомендации и план появятся автоматически.<div class="ai-empty-actions"><button class="btn primary" type="button" data-ai-action="add-task">＋ Добавить задачу</button><button class="btn" type="button" data-ai-goto="journal">Подключить журнал</button></div></div>`:'';
  host.innerHTML=`<div class="ai-overview-grid">
   <article class="ai-card ai-readiness"><div class="ai-card-head"><div><span class="ai-eyebrow">ИНДЕКС ГОТОВНОСТИ</span><h3>${escapeHTML(readiness.label)}</h3></div><span class="ai-pill ${readiness.score===null?'':readiness.score>=75?'good':readiness.score>=50?'warn':'danger'}">${readiness.score===null?'Нет данных':`${readiness.score} / 100`}</span></div>
@@ -550,22 +562,31 @@ function aiTaskRow(task,overdue=false){
  const today=localDayKey(),days=overdue&&task.due?Math.max(1,Math.abs(aiDaysBetween(String(task.due),today))):0;
  const dueText=overdue?`Просрочено${days?` на ${days} ${plural(days,['день','дня','дней'])}`:''}`:(task.due?aiDueLabel(task.due):'Без срока');
  const high=task.priority==='high'?'<span class="ai-mini-tag">Важно</span>':'';
+ const subject=String(task.subject||'').trim(),progress=taskProgress(task);
  const description=task.desc?`<small>${safeText(String(task.desc).slice(0,160))}${String(task.desc).length>160?'…':''}</small>`:'';
  return `<div class="ai-task-row${overdue?' is-overdue':''}">
-  <div class="ai-task-main"><b>${safeText(task.title)}${high}</b>${description}</div>
+  <div class="ai-task-main"><b>${safeText(task.title)}${high}</b>${subject?`<span class="task-subject">${safeText(subject)}</span>`:''}${progress.total?`<small>Этапы: ${progress.done}/${progress.total}</small>`:''}${description}</div>
   <span class="ai-task-due">${escapeHTML(dueText)}</span>
   <div class="ai-task-row-actions">
    <button type="button" data-ai-task-done="${Number(task.id)}" title="Отметить выполненной" aria-label="Отметить задачу выполненной">✓</button>
    <button type="button" data-ai-task-tomorrow="${Number(task.id)}" title="Перенести срок на завтра" aria-label="Перенести срок на завтра">→</button>
    <button type="button" data-ai-task-edit="${Number(task.id)}" title="Редактировать задачу" aria-label="Редактировать задачу">✎</button>
+   <button type="button" data-ai-task-detail="${Number(task.id)}" title="Этапы и вложения" aria-label="Этапы и вложения">☰</button>
   </div>
  </div>`;
 }
 
+function aiTaskSubjectList(){const set=new Set();(Array.isArray(tasks)?tasks:[]).forEach(task=>{const subject=String(task.subject||'').trim();if(subject)set.add(subject);});return Array.from(set).sort((a,b)=>a.localeCompare(b,'ru'));}
+
 function aiRenderTasksTab(){
  const host=$('aiPanelTasks');if(!host)return;
- const over=aiOverdueTasks(),upcoming=aiUpcomingDeadlines(7),open=aiOpenTasks(),done=(Array.isArray(tasks)?tasks:[]).filter(task=>task.status==='done').length;
- host.innerHTML=`<div class="ai-task-stats">
+ const subjects=aiTaskSubjectList();
+ if(aiTaskSubjectFilter&&!subjects.includes(aiTaskSubjectFilter))aiTaskSubjectFilter='';
+ const matches=task=>!aiTaskSubjectFilter||String(task.subject||'').trim()===aiTaskSubjectFilter;
+ const over=aiOverdueTasks().filter(matches),upcoming=aiUpcomingDeadlines(7).filter(matches),open=aiOpenTasks().filter(matches),done=(Array.isArray(tasks)?tasks:[]).filter(task=>task.status==='done'&&matches(task)).length;
+ const filterNote=aiTaskSubjectFilter?`Показаны задачи по предмету «${escapeHTML(aiTaskSubjectFilter)}»`:'Все предметы';
+ host.innerHTML=`<div class="ai-task-toolbar"><label class="ai-field ai-task-subject-select"><span>Предмет</span><select class="field" id="aiTaskSubjectFilter"><option value="">Все предметы</option>${subjects.map(subject=>`<option value="${escapeHTML(subject)}"${subject===aiTaskSubjectFilter?' selected':''}>${escapeHTML(subject)}</option>`).join('')}</select></label><span class="ai-muted">${filterNote}</span><button class="btn" type="button" data-ai-action="open-archive">Архив выполненных</button></div>
+ <div class="ai-task-stats">
   <div class="ai-task-stat ${over.length?'danger':''}"><span>Просрочено</span><b>${over.length}</b></div>
   <div class="ai-task-stat"><span>Срок в 7 дней</span><b>${upcoming.length}</b></div>
   <div class="ai-task-stat"><span>Открыто всего</span><b>${open.length}</b></div>
@@ -665,6 +686,7 @@ function aiRenderBadges(){
  if(tasksBadge){tasksBadge.hidden=!over;tasksBadge.textContent=String(over);}
  const recBadge=$('aiRecommendationsTabBadge'),count=aiVisibleRecommendations.length;
  if(recBadge){recBadge.hidden=!count;recBadge.textContent=String(count);}
+ if(typeof reliabilityUpdateBadge==='function')reliabilityUpdateBadge();
 }
 
 function aiRender(){
@@ -679,6 +701,7 @@ function aiRender(){
  aiRenderPlan();
  aiRenderRecommendations();
  aiRenderJournal();
+ if(typeof reliabilityRender==='function')reliabilityRender();
  aiRenderChatMeta();
  aiRenderBadges();
 }
@@ -829,6 +852,33 @@ function aiLocalReply(question){
  return parts.join('\n\n');
 }
 
+function aiExplainLocal(topic){
+ const analysis=aiGradeAnalysis();
+ const subject=analysis.subjects.find(item=>String(topic).toLowerCase().includes(item.name.toLowerCase()));
+ const related=aiOpenTasks().find(task=>String(task.title||'').toLowerCase().includes(String(topic).toLowerCase())||(subject&&String(task.subject||'').toLowerCase()===subject.name.toLowerCase()));
+ const parts=[`Тема: «${topic}».`];
+ if(subject)parts.push(`Предмет «${subject.name}»: средний балл ${aiFmtScore(subject.avg)} по ${subject.count} ${plural(subject.count,['оценке','оценкам','оценкам'])}.`);
+ if(related)parts.push(`Связанная задача: «${related.title}»${related.due?` (срок ${aiDueDate(related.due)})`:''}.`);
+ parts.push('Для развёрнутого объяснения с примерами подключите ключ OpenAI в настройках — тогда я разберу тему как преподаватель. Пока вот план разбора:');
+ parts.push('1. Сформулируйте главную идею темы одним предложением.\n2. Выпишите 3–5 ключевых понятий, формул или правил.\n3. Разберите один пример до конца и проговорите каждый шаг.\n4. Найдите типичную ошибку и объясните, почему она возникает.\n5. Проверьте себя: решите похожее задание без подсказки.');
+ if(related)parts.push('Совет: разбейте задачу на этапы в карточке задачи и отметьте первый шаг выполненным.');
+ return parts.join('\n\n');
+}
+
+async function aiExplainTopic(rawTopic){
+ const topic=String(rawTopic||'').trim();if(!topic){toast('Введите тему для объяснения','error');return;}
+ const input=$('aiExplainInput');if(input)input.value='';
+ addMessage(`Объясни тему: ${topic}`,'user');
+ if(!settings.apiKey){const pending=addMessage('Готовлю план разбора темы…');const answer=aiExplainLocal(topic);pending.textContent=answer;chatHistory.push({role:'user',content:`Объясни тему: ${topic}`},{role:'assistant',content:answer});if(chatHistory.length>12)chatHistory=chatHistory.slice(-12);return;}
+ if(aiBusy){addMessage('Подождите завершения предыдущего запроса.');return;}
+ const pending=addMessage('Готовлю объяснение…');
+ const prompt=`Объясни учебную тему «${topic}» простыми и точными словами. Структура: 1) главная идея; 2) ключевые понятия, формулы или правила; 3) пошаговый пример; 4) типичные ошибки; 5) как проверить понимание. Учитывай слабые предметы и задачи ученика из контекста, но не выдумывай факты.`;
+ const answer=await askAI(prompt,aiBuildContext(),'Ты терпеливый преподаватель. Объясняй на русском, дроби материал на маленькие шаги, проверяй понимание. Если тема неоднозначна, уточни предмет и уровень.');
+ pending.textContent=answer;
+ chatHistory.push({role:'user',content:`Объясни тему: ${topic}`},{role:'assistant',content:answer});
+ if(chatHistory.length>12)chatHistory=chatHistory.slice(-12);
+}
+
 async function sendChat(text){
  const question=String(text||'').trim();if(!question||aiBusy)return;
  addMessage(question,'user');
@@ -907,6 +957,8 @@ $('aiBtn')?.addEventListener('click',aiOpenChat);
 $('chatForm')?.addEventListener('submit',event=>{event.preventDefault();sendChat($('chatInput').value);});
 $('analyzeBtn')?.addEventListener('click',analyze);
 $('smartAddBtn')?.addEventListener('click',smartAdd);
+$('aiExplainBtn')?.addEventListener('click',()=>aiExplainTopic($('aiExplainInput')?.value));
+$('aiExplainInput')?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();aiExplainTopic(event.target.value);}});
 
 $('aiCenterSection')?.addEventListener('click',event=>{
  const target=event.target;
@@ -931,11 +983,13 @@ $('aiCenterSection')?.addEventListener('click',event=>{
   task.due=aiDayKeyOffset(1);persistStage4();log('AI-центр',`Срок перенесён на завтра: ${task.title}`);renderAll();toast('Срок перенесён на завтра');return;
  }
  const taskEdit=target.closest('[data-ai-task-edit]');if(taskEdit){editTask(Number(taskEdit.dataset.aiTaskEdit));return;}
+ const taskDetail=target.closest('[data-ai-task-detail]');if(taskDetail){openTaskDetail(Number(taskDetail.dataset.aiTaskDetail));return;}
  const planToggle=target.closest('[data-ai-plan-toggle]');if(planToggle){aiTogglePlanItem(planToggle.dataset.aiPlanToggle);return;}
  const planRemove=target.closest('[data-ai-plan-remove]');if(planRemove){aiRemovePlanItem(planRemove.dataset.aiPlanRemove);return;}
  const action=target.closest('[data-ai-action]');if(action){
   if(action.dataset.aiAction==='add-task')openStage5Form('task');
   else if(action.dataset.aiAction==='add-grade')openStage5Form('grade');
+  else if(action.dataset.aiAction==='open-archive'&&typeof openListModal==='function')openListModal('tasks',{status:'done',opener:action});
   return;
  }
 });
@@ -956,6 +1010,11 @@ document.querySelector('#aiCenterSection .ai-tabs')?.addEventListener('keydown',
 $('aiPanelPlan')?.addEventListener('change',event=>{
  if(!event.target.closest('#aiWeeklyHours,#aiBlocksPerDay,#aiSessionMinutes,#aiStartHour'))return;
  aiReadPlanSettings();aiPersist();
+});
+
+$('aiCenterSection')?.addEventListener('change',event=>{
+ if(event.target.id!=='aiTaskSubjectFilter')return;
+ aiTaskSubjectFilter=event.target.value;aiRender();
 });
 
 $('s12BuildPlan')?.addEventListener('click',s12BuildStudyPlan);
