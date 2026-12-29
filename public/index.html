@@ -14,21 +14,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#101322">
-<title>Student Diary Pro — Stage 22</title>
+<title>Student Diary Pro — Stage 23</title>
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/ai-center.css">
+<link rel="stylesheet" href="/css/stage23.css">
 </head>
 <body>
 <div class="launch-screen" id="launchScreen"><div class="launch-orb">✦</div><div class="launch-brand">STUDY<span>SPACE</span></div><p>Твой учебный день — под контролем</p><div class="launch-progress"><i></i></div></div><script src="/js/launch.js"></script>
-<div class="mobile-more-backdrop" id="mobileMoreBackdrop"></div><div class="mobile-more-sheet" id="mobileMoreSheet"><div class="mobile-sheet-handle"></div><div class="mobile-sheet-title">Все разделы</div><div class="mobile-more-grid"><button data-jump="goalsSection"><span>◎</span>Цели</button><button data-jump="gradesSection"><span>★</span>Оценки</button><button data-jump="insightsSection"><span>◷</span>Уведомления</button><button data-jump="aiCenterSection"><span>✦</span>AI-центр</button><button data-jump="dataHubSection"><span>☁</span>Данные</button><button data-jump="accountSection"><span>♙</span>Аккаунт</button><button data-jump="journalSection"><span>◈</span>Журнал TOP</button><button data-jump="profileSection"><span>♙</span>Профиль</button><button data-jump="stage12to20Section"><span>✦</span>Этапы 12–20</button></div></div>
+<div class="mobile-more-backdrop" id="mobileMoreBackdrop"></div><div class="mobile-more-sheet" id="mobileMoreSheet"><div class="mobile-sheet-handle"></div><div class="mobile-sheet-title">Все разделы</div><div class="mobile-more-grid"><button data-jump="goalsSection"><span>◎</span>Цели</button><button data-jump="gradesSection"><span>★</span>Оценки</button><button data-jump="insightsSection"><span>◷</span>Уведомления</button><button data-jump="gameSection"><span>◈</span>Геймификация</button><button data-jump="notesSection"><span>✎</span>Заметки</button><button data-jump="focusSection"><span>◷</span>Focus Mode</button><button data-jump="aiCenterSection"><span>✦</span>AI-центр</button><button data-jump="dataHubSection"><span>☁</span>Данные</button><button data-jump="accountSection"><span>♙</span>Аккаунт</button><button data-jump="journalSection"><span>◈</span>Журнал TOP</button><button data-jump="profileSection"><span>♙</span>Профиль</button><button data-jump="stage12to20Section"><span>✦</span>Этапы 12–20</button></div></div>
 <aside class="side-rail" aria-label="Основная навигация">
   <div class="rail-brand"><span class="rail-mark">✦</span><span>STUDY<span class="rail-muted">SPACE</span></span></div>
   <div class="rail-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
   <button class="rail-link active" data-jump="overview"><span>⌂</span> Обзор</button>
   <button class="rail-link" data-jump="calendarSection"><span>▦</span> Календарь</button>
-  <button class="rail-link" data-jump="analyticsSection"><span>⌁</span> Аналитика</button>
+<button class="rail-link" data-jump="analyticsSection"><span>⌁</span> Аналитика</button>
+<button class="rail-link" data-jump="gameSection"><span>◈</span> Геймификация</button>
 <button class="rail-link" data-jump="tasksSection"><span>✓</span> Задачи</button>
+<button class="rail-link" data-jump="notesSection"><span>✎</span> Заметки</button>
 <button class="rail-link" data-jump="timetableSection"><span>▤</span> Расписание</button>
+<button class="rail-link" data-jump="focusSection"><span>◷</span> Focus Mode</button>
 <button class="rail-link" data-jump="goalsSection"><span>◎</span> Цели</button>
 <button class="rail-link" data-jump="gradesSection"><span>★</span> Оценки</button>
 <button class="rail-link" data-jump="insightsSection"><span>◷</span> Уведомления</button>
@@ -69,7 +73,7 @@
   <select class="field" id="typeFilter" aria-label="Фильтр по типу"><option value="">Все типы</option><option>Занятие</option><option>Экзамен</option><option>Заметка</option></select>
   <select class="field" id="sort" aria-label="Сортировка"><option value="nearest">Сначала ближайшие</option><option value="asc">Сначала старые</option><option value="desc">Сначала новые</option><option value="title">По названию</option><option value="type">По типу</option></select>
   <button class="btn" id="exportBtn">↓ Экспорт</button>
-  <button class="btn" id="importBtn">↑ Импорт</button><input id="importFile" type="file" accept=".json,.txt" hidden>
+  <button class="btn" id="importBtn">↑ Импорт</button><input id="s8ImportFile" type="file" accept=".json,.txt" hidden>
   <button class="btn" id="logBtn">◷ Журнал</button>
 </section>
 <div class="list-head"><h2>Ваши записи</h2><span class="muted" id="resultCount">0 записей</span></div>
@@ -99,6 +103,11 @@
   <article class="analytics-card insight-card"><span class="card-eyebrow">ПОДСКАЗКА</span><h3 id="insightTitle">Ваш ритм учёбы</h3><p id="insightText">Добавьте несколько событий, чтобы увидеть персональную сводку.</p><button class="btn" id="insightAdd">＋ Запланировать событие</button></article></div>
 </section>
 
+<section class="workspace-section game-section" id="gameSection">
+  <div class="section-heading"><div><span class="section-kicker">УЧЕБНАЯ МОТИВАЦИЯ</span><h2>Геймификация</h2><p>Уровни, награды, серии активности и учебные достижения.</p></div><span class="analytics-live"><i></i> Прогресс обновляется автоматически</span></div>
+  <div id="gameDashboard"><div class="ai-card"><div class="ai-empty">Считаем ваш учебный прогресс…</div></div></div>
+</section>
+
 <section class="workspace-section" id="tasksSection">
   <div class="section-heading">
     <div><span class="section-kicker">ЛИЧНАЯ ПРОДУКТИВНОСТЬ</span><h2>Задачи</h2><p>Разбей большие дела на понятные шаги.</p></div>
@@ -112,9 +121,40 @@
     <div class="task-column"><div class="task-column-head"><span class="task-state done-state"></span><b>Готово</b><span id="doneTaskCount">0</span></div><div id="doneTasks" class="task-list"></div></div>
   </div>
 </section>
+<section class="workspace-section notes-section" id="notesSection">
+  <div class="section-heading"><div><span class="section-kicker">БАЗА ЗНАНИЙ</span><h2>Умные заметки</h2><p>Конспекты, папки, поиск и прикрепление материалов.</p></div><button class="btn primary" id="addNoteBtn" type="button">＋ Новая заметка</button></div>
+  <div class="notes-toolbar"><div class="search notes-search"><input class="field" id="noteSearch" placeholder="Поиск по конспектам, папкам и тегам…" autocomplete="off"></div><select class="field" id="noteFolderFilter" aria-label="Папка"><option value="">Все папки</option></select><select class="field" id="noteSort" aria-label="Сортировка заметок"><option value="updated">Сначала изменённые</option><option value="created">Сначала новые</option><option value="title">По названию</option></select><span class="notes-count" id="noteCount">0 заметок</span></div>
+  <div id="notesGrid" class="notes-grid"></div>
+  <datalist id="noteFolderList"></datalist>
+</section>
 <section class="workspace-section" id="timetableSection">
-  <div class="section-heading"><div><span class="section-kicker">ВАШ РАСПОРЯДОК</span><h2>Недельное расписание</h2><p>Повторяющиеся занятия и постоянные дела.</p></div><button class="btn primary" id="addSlotBtn">＋ Добавить занятие</button></div>
+  <div class="section-heading"><div><span class="section-kicker">ВАШ РАСПОРЯДОК</span><h2>Расписание 2.0</h2><p>Перетаскивание занятий, повторения и автоматическое планирование подготовки.</p></div><button class="btn primary" id="addSlotBtn">＋ Добавить занятие</button></div>
+  <div class="timetable-tools"><span class="timetable-week" id="timetableWeekLabel"></span><span class="timetable-hint">Перетаскивайте занятия мышью между клетками; на телефоне меняйте день и время в окне занятия.</span><button class="btn" type="button" id="timetablePlanBtn">✦ Спланировать подготовку</button></div>
   <div class="timetable-card"><div class="timetable-grid" id="timetableGrid"></div><div class="timetable-empty" id="timetableEmpty" hidden>Пока нет регулярных занятий. Добавьте первое, чтобы заполнить расписание.</div></div>
+</section>
+<section class="workspace-section focus-section" id="focusSection">
+  <div class="section-heading">
+    <div><span class="section-kicker">ГЛУБОКАЯ РАБОТА</span><h2>Focus Mode</h2><p>Таймер учебных сессий, перерывы и история занятий.</p></div>
+    <div class="focus-mode-switch" role="group" aria-label="Режим таймера"><button class="btn active" type="button" data-focus-mode="work">Учёба</button><button class="btn" type="button" data-focus-mode="short">Перерыв</button><button class="btn" type="button" data-focus-mode="long">Длинный перерыв</button></div>
+  </div>
+  <div class="focus-layout">
+    <article class="focus-card focus-timer-card">
+      <div class="focus-timer-wrap">
+        <div class="focus-ring" id="focusRing" style="--focus-progress:0" role="timer" aria-live="off"><div><b id="focusClock">25:00</b><small id="focusStateLabel">Готов к работе</small></div></div>
+        <div class="focus-timer-info">
+          <label class="ai-field">Задача для сессии<select class="field" id="focusTask"><option value="">Без привязки к задаче</option></select></label>
+          <div class="focus-controls"><button class="btn primary" type="button" id="focusStart">▶ Начать</button><button class="btn" type="button" id="focusPause" hidden>Пауза</button><button class="btn" type="button" id="focusStop" hidden>Завершить</button><button class="btn" type="button" id="focusReset">Сбросить</button></div>
+          <div class="s9-message" id="focusMessage" role="status" aria-live="polite">Выберите задачу и запустите таймер. После завершения сессия попадёт в историю и принесёт XP.</div>
+        </div>
+      </div>
+      <div class="focus-settings"><label>Учёба, мин<input class="field" id="focusWork" type="number" min="5" max="120" step="5" value="25"></label><label>Перерыв, мин<input class="field" id="focusBreak" type="number" min="1" max="60" step="1" value="5"></label><label>Длинный перерыв<input class="field" id="focusLongBreak" type="number" min="5" max="90" step="5" value="15"></label><label>Сессий до длинного<input class="field" id="focusCycle" type="number" min="2" max="8" step="1" value="4"></label></div>
+      <p class="ai-hint">Таймер продолжает идти после перезагрузки страницы. Завершённые учебные сессии сохраняются в истории и приносят XP в разделе «Геймификация».</p>
+    </article>
+    <div class="focus-side">
+      <article class="focus-card focus-stats-card"><div class="ai-card-head"><div><span class="ai-eyebrow">СТАТИСТИКА</span><h3>Учебный фокус</h3></div><span class="ai-pill" id="focusCycleBadge">Цикл 0 из 4</span></div><div class="focus-stats" id="focusStats"></div></article>
+      <article class="focus-card focus-history-card"><div class="ai-card-head"><div><span class="ai-eyebrow">ИСТОРИЯ</span><h3>История занятий</h3></div><span class="ai-pill" id="focusHistoryCount">0</span></div><div id="focusHistory" class="focus-history"></div></article>
+    </div>
+  </div>
 </section>
 <section class="workspace-section" id="goalsSection">
   <div class="section-heading"><div><span class="section-kicker">ДОЛГОСРОЧНЫЙ ПЛАН</span><h2>Цели на семестр</h2><p>Следите за прогрессом и двигайтесь к результату.</p></div><button class="btn primary" id="addGoalBtn">＋ Новая цель</button></div>
@@ -463,6 +503,18 @@
   </div>
   <div class="s9-message" id="passwordResetMessage" role="status" aria-live="polite"></div>
 </section></div>
+<div class="overlay" id="noteModal" role="dialog" aria-modal="true" aria-labelledby="noteModalTitle"><section class="modal wide note-modal">
+  <div class="modal-head"><h2 id="noteModalTitle">Новая заметка</h2><button class="close" type="button" data-close="noteModal" aria-label="Закрыть">×</button></div>
+  <form id="noteForm">
+    <input type="hidden" id="noteId">
+    <div class="note-form-grid"><div class="form-row"><label for="noteTitle">Название</label><input class="field" id="noteTitle" maxlength="160" placeholder="Например, законы Ньютона"></div><div class="form-row"><label for="noteFolder">Папка</label><input class="field" id="noteFolder" list="noteFolderList" maxlength="60" placeholder="Учёба, Физика…"></div></div>
+    <div class="form-row"><label for="noteTags">Теги через запятую</label><input class="field" id="noteTags" maxlength="240" placeholder="формулы, экзамен, повторение"></div>
+    <div class="form-row"><label for="noteContent">Конспект</label><textarea class="field note-content" id="noteContent" rows="12" maxlength="12000" placeholder="Текст конспекта, формулы, примеры, вопросы…"></textarea></div>
+    <div class="note-editor-tools"><button class="btn" type="button" id="noteTemplateBtn">✦ Вставить шаблон конспекта</button><span class="ai-muted" id="noteWordCount">0 слов</span></div>
+    <section class="note-attachments-section"><h3>Материалы</h3><div id="noteAttachments"></div></section>
+    <div class="modal-actions"><button type="button" class="btn" data-close="noteModal">Отмена</button><button type="submit" class="btn primary">Сохранить заметку</button></div>
+  </form>
+</section></div>
 <div class="toastbox" id="toasts" aria-live="polite"></div>
 
 <script src="/js/core.js"></script>
@@ -471,7 +523,10 @@
 <script src="/js/analytics.js"></script>
 <script src="/js/notifications.js"></script>
 <script src="/js/journal.js"></script>
+<script src="/js/notes.js"></script>
+<script src="/js/focus.js"></script>
 <script src="/js/ai-center.js"></script>
+<script src="/js/game.js"></script>
 <script src="/js/sync.js"></script>
 <script src="/js/reliability.js"></script>
 <script src="/js/interface.js"></script>

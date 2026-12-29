@@ -2,7 +2,7 @@
 
 /* Student Diary Pro — Reliability center: backups, trash, change history, cloud revisions, devices, security and account recovery UI. */
 
-const REL_TYPE_LABELS={event:'Запись календаря',task:'Задача',grade:'Оценка',goal:'Цель'};
+const REL_TYPE_LABELS={event:'Запись календаря',task:'Задача',grade:'Оценка',goal:'Цель',note:'Заметка'};
 let resetPasswordToken='';
 
 function reliabilityInitialState(userId=null){return {userId,loaded:false,loading:false,error:'',overview:null,sessions:[],events:[],unread:0,history:null,historyError:'',passwordMessage:null};}
@@ -107,7 +107,7 @@ function reliabilityRender(){
  const serverBackup=reliabilityState.overview?.backup;
  const serverBackupText=user&&serverBackup?.enabled?(serverBackup.latestAt?`${relTime(serverBackup.latestAt)} · копий: ${serverBackup.count}`:'Создаётся автоматически'):'После входа в аккаунт';
  const trashItems=Array.isArray(trash)?trash:[];
- const trashHtml=trashItems.length?`<div class="rel-list">${trashItems.slice(0,20).map(entry=>`<div class="rel-row"><span class="rel-row-icon">${entry.type==='task'?'✓':entry.type==='grade'?'★':entry.type==='goal'?'◎':'▦'}</span><div class="rel-row-body"><b>${safeText(entry.label)}</b><small>${escapeHTML(REL_TYPE_LABELS[entry.type]||'Запись')} · удалено ${escapeHTML(relTime(entry.deletedAt))}</small></div><button class="btn rel-small-btn" type="button" data-rel="trash-restore" data-id="${escapeHTML(entry.id)}">Восстановить</button></div>`).join('')}</div>${trashItems.length>20?`<p class="ai-muted">Показаны 20 из ${trashItems.length}. В корзине хранится до ${TRASH_LIMIT} записей.</p>`:''}`:'<div class="ai-empty"><b>Корзина пуста</b>Удалённые задачи, записи календаря, оценки и цели будут появляться здесь, чтобы их можно было восстановить.</div>';
+ const trashHtml=trashItems.length?`<div class="rel-list">${trashItems.slice(0,20).map(entry=>`<div class="rel-row"><span class="rel-row-icon">${entry.type==='task'?'✓':entry.type==='grade'?'★':entry.type==='goal'?'◎':entry.type==='note'?'✎':'▦'}</span><div class="rel-row-body"><b>${safeText(entry.label)}</b><small>${escapeHTML(REL_TYPE_LABELS[entry.type]||'Запись')} · удалено ${escapeHTML(relTime(entry.deletedAt))}</small></div><button class="btn rel-small-btn" type="button" data-rel="trash-restore" data-id="${escapeHTML(entry.id)}">Восстановить</button></div>`).join('')}</div>${trashItems.length>20?`<p class="ai-muted">Показаны 20 из ${trashItems.length}. В корзине хранится до ${TRASH_LIMIT} записей.</p>`:''}`:'<div class="ai-empty"><b>Корзина пуста</b>Удалённые задачи, заметки, записи календаря, оценки и цели будут появляться здесь, чтобы их можно было восстановить.</div>';
  const logsHtml=logs.length?`<div class="rel-history">${logs.slice(0,30).map(entry=>`<div class="rel-history-row"><time>${escapeHTML(relTime(entry.time))}</time><div><b>${safeText(entry.action)}</b><span>${safeText(entry.title)}</span></div></div>`).join('')}</div>`:'<div class="ai-empty">История изменений пока пуста.</div>';
 
  const historyHtml=!user?'':reliabilityState.historyError?`<div class="ai-journal-warning error">${escapeHTML(reliabilityState.historyError)}</div>`:!reliabilityState.history?`<div class="ai-empty">Загружаем историю облака…</div>`:reliabilityState.history.revisions?.length?`<div class="rel-list">${reliabilityState.history.revisions.map(revision=>`<div class="rel-row"><span class="rel-row-icon">⟲</span><div class="rel-row-body"><b>Версия ${revision.revision}${revision.current?' · текущая':''}</b><small>${escapeHTML(relTime(revision.createdAt))} · ${escapeHTML(relRevisionReason(revision.reason))} · ${Number(revision.summary?.events)||0} событий, ${Number(revision.summary?.tasks)||0} задач, ${Number(revision.summary?.grades)||0} оценок</small></div><button class="btn rel-small-btn" type="button" data-rel="cloud-restore" data-revision="${revision.revision}" ${revision.current?'disabled':''}>${revision.current?'Актуальная':'Восстановить'}</button></div>`).join('')}</div><p class="ai-muted">Хранятся последние ${reliabilityState.history.retention||20} ревизий. Перед восстановлением создаётся локальная резервная копия.</p>`:'<div class="ai-empty">В облаке пока нет сохранённых версий.</div>';
@@ -176,6 +176,11 @@ function reliabilityRestoreTrash(id){
  }else if(type==='goal'){
   if(semesterGoals.some(item=>Number(item.id)===Number(data.id)))data.id=nextId(semesterGoals);
   semesterGoals.push(data);persistStage4();
+ }else if(type==='note'){
+  if(notes.some(item=>Number(item.id)===Number(data.id)))data.id=nextId(notes);
+  data.uid=String(data.uid||'').trim()||String(data.id);
+  if(!data.uid||notes.some(item=>String(item.uid||'')===data.uid))data.uid=noteNewUid();
+  notes.push(data);persistNotes();
  }else return;
  trash=trash.filter(item=>String(item.id)!==String(id));persistTrash();
  log('Восстановление',`${REL_TYPE_LABELS[type]||'Запись'}: ${entry.label}`);

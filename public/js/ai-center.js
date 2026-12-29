@@ -225,6 +225,7 @@ function aiHourOccupied(day,hour,ignoredEventIds=null){
  const weekday=(day.getDay()+6)%7;
  const slotBusy=(Array.isArray(timetableSlots)?timetableSlots:[]).some(slot=>{
   if(Number(slot.day)!==weekday)return false;
+  if(typeof slotActiveOnDate==='function'&&!slotActiveOnDate(slot,day))return false;
   const start=Number(slot.hour);if(!Number.isFinite(start))return false;
   const duration=Math.max(60,Number(slot.duration)||60);
   return hour>=start&&hour<start+duration/60;
@@ -383,7 +384,7 @@ function aiTogglePlanItem(id){
  const item=aiCenter.plan.find(entry=>String(entry.id)===String(id));if(!item)return;
  item.done=!item.done;
  const linked=item.linkedEventId?events.find(event=>Number(event.id)===Number(item.linkedEventId)):null;
- if(linked)linked.done=item.done;
+ if(linked){linked.done=item.done;linked.doneAt=item.done?(linked.doneAt||new Date().toISOString()):null;}
  if(linked)persist();
  aiPersist();
  log('AI-план',`${item.done?'Выполнен':'Возвращён'} блок: ${item.title}`);
@@ -771,6 +772,12 @@ function aiBuildContext(futureOnly=false){
  }else lines.push('Оценок пока нет.');
  lines.push(`Задачи: открыто ${open.length}, просрочено ${over.length}${over.length?` (${over.slice(0,6).map(task=>`${task.title} — срок ${task.due}`).join('; ')})`:''}, дедлайнов в 3 дня ${dueSoon.length}.`);
  if(open.length)lines.push(`Открытые задачи: ${open.slice(0,12).map(task=>`${task.title}${task.due?` — срок ${task.due}`:''}${task.priority==='high'?' — высокий приоритет':''}`).join('; ')}.`);
+ const noteList=Array.isArray(notes)?notes:[];
+ if(noteList.length){const recentNotes=noteList.slice().sort((a,b)=>new Date(b.updatedAt)-new Date(a.updatedAt)).slice(0,8);lines.push(`Заметки (${noteList.length}): ${recentNotes.map(note=>`${note.title}${note.folder?` — папка ${note.folder}`:''}`).join('; ')}.`);}
+ else lines.push('Заметок пока нет.');
+ const focusHistory=Array.isArray(focusData?.history)?focusData.history:[];
+ if(focusHistory.length)lines.push(`Focus Mode: учебных сессий ${focusHistory.length}, всего ${focusHistory.reduce((sum,session)=>sum+Number(session.minutes||0),0)} мин; последние: ${focusHistory.slice(0,5).map(session=>`${session.minutes} мин${session.taskTitle?` (${session.taskTitle})`:''}`).join(', ')}.`);
+ else lines.push('Focus Mode: завершённых учебных сессий пока нет.');
  lines.push(`Экзамены в ближайшие 45 дней: ${exams.length?exams.slice(0,6).map(exam=>`${exam.title} — ${formatDate(exam.date)}`).join('; '):'нет'}.`);
  const planNext=aiNextPlanBlock();
  lines.push(`План подготовки AI-центра: ${stats.total?`${stats.done} из ${stats.total} блоков выполнено; ${planNext?`ближайший: ${planNext.title} — ${formatDate(planNext.date)}`:''}`:'не составлен'}.`);
@@ -976,7 +983,7 @@ $('aiCenterSection')?.addEventListener('click',event=>{
  const journalSync=target.closest('[data-ai-journal-sync]');if(journalSync){aiJournalAction();return;}
  const taskDone=target.closest('[data-ai-task-done]');if(taskDone){
   const task=tasks.find(item=>Number(item.id)===Number(taskDone.dataset.aiTaskDone));if(!task)return;
-  task.status='done';persistStage4();log('AI-центр',`Задача выполнена: ${task.title}`);renderAll();toast('Задача отмечена выполненной');return;
+  task.status='done';task.completedAt=task.completedAt||new Date().toISOString();persistStage4();log('AI-центр',`Задача выполнена: ${task.title}`);renderAll();toast('Задача отмечена выполненной');return;
  }
  const taskTomorrow=target.closest('[data-ai-task-tomorrow]');if(taskTomorrow){
   const task=tasks.find(item=>Number(item.id)===Number(taskTomorrow.dataset.aiTaskTomorrow));if(!task)return;
@@ -1018,6 +1025,11 @@ $('aiCenterSection')?.addEventListener('change',event=>{
 });
 
 $('s12BuildPlan')?.addEventListener('click',s12BuildStudyPlan);
+$('timetablePlanBtn')?.addEventListener('click',()=>{
+ aiSetTab('plan');
+ aiGeneratePlan();
+ $('aiCenterSection')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+});
 
 setInterval(()=>{
  if(document.hidden)return;

@@ -725,7 +725,7 @@ app.post('/api/attachments', auth, attachmentLimiter, express.raw({ type: () => 
  const mime = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
  if (!ATTACHMENT_TYPES.has(mime)) return res.status(415).json({ error: 'Этот тип файла не поддерживается. Прикрепите изображение, PDF, документ, таблицу, TXT или ZIP.' });
  const name = String(req.query.name || 'file').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(0, 180) || 'file';
- const entityType = ['task', 'event', 'grade', 'goal'].includes(String(req.query.entityType)) ? String(req.query.entityType) : 'task';
+ const entityType = ['task', 'event', 'grade', 'goal', 'note'].includes(String(req.query.entityType)) ? String(req.query.entityType) : 'task';
  const entityId = String(req.query.entityId || '').trim().slice(0, 80);
  if (!entityId) return res.status(400).json({ error: 'Не указана запись для вложения.' });
  const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);

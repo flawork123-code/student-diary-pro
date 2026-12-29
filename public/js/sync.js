@@ -2,15 +2,13 @@
 
 /* Student Diary Pro — Synchronization: local backups, cloud revisions, multi-tab locking and push. */
 
-function exportData(){const data={version:6,exportedAt:new Date().toISOString(),events,tasks,timetableSlots,semesterGoals,studentProfile,grades,stage12Preferences:s12Prefs,stage12Achievements:s12Achievements,aiCenter:aiCenter,trash:trash};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='student-diary-backup.json';a.click();URL.revokeObjectURL(url);log('Экспорт','Резервная копия');toast('Резервная копия скачана');}
+function exportData(){const data={version:7,exportedAt:new Date().toISOString(),events,tasks,timetableSlots,semesterGoals,studentProfile,grades,stage12Preferences:s12Prefs,stage12Achievements:s12Achievements,aiCenter:aiCenter,trash:trash,notes:notes,focus:focusData};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='student-diary-backup.json';a.click();URL.revokeObjectURL(url);log('Экспорт','Резервная копия');toast('Резервная копия скачана');}
 
-function importData(file){if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(reader.result),items=Array.isArray(parsed)?parsed:parsed.events;if(!Array.isArray(items))throw new Error('В файле нет списка записей');const valid=items.filter(e=>e&&String(e.title||'').trim()&&TYPES.includes(e.type)&&!Number.isNaN(new Date(e.date).getTime()));if(!valid.length)throw new Error('Не найдено корректных записей');if(!confirm(`Импортировать ${valid.length} записей? Существующие записи сохранятся.`))return;let id=Math.max(0,...events.map(e=>Number(e.id)||0));valid.forEach(e=>events.push({id:++id,title:String(e.title).trim(),type:e.type,date:new Date(e.date).toISOString(),desc:String(e.desc||'')}));if(!Array.isArray(parsed)){if(Array.isArray(parsed.tasks))tasks=parsed.tasks.filter(x=>x&&x.title&&['todo','doing','done'].includes(x.status));if(Array.isArray(parsed.timetableSlots))timetableSlots=parsed.timetableSlots.filter(x=>x&&x.title);if(Array.isArray(parsed.semesterGoals))semesterGoals=parsed.semesterGoals.filter(x=>x&&x.title);if(parsed.studentProfile&&typeof parsed.studentProfile==='object')studentProfile=parsed.studentProfile;if(Array.isArray(parsed.grades))grades=parsed.grades.filter(g=>g&&g.subject&&Number(g.score)>=1&&Number(g.score)<=5);if(parsed.stage12Preferences&&typeof parsed.stage12Preferences==='object')s12Prefs={...parsed.stage12Preferences};if(parsed.stage12Achievements&&typeof parsed.stage12Achievements==='object')s12Achievements={...parsed.stage12Achievements};if(parsed.aiCenter)aiCenter=aiNormalizeCenter(parsed.aiCenter);if(Array.isArray(parsed.trash))trash=normalizeTrash(parsed.trash);s12SavePrefs();aiSaveLocal();trashSaveLocal();persistStage4();}persist();log('Импорт',`${valid.length} записей`);renderAll();toast(`Импортировано: ${valid.length}`);}catch(err){toast(err.message||'Не удалось прочитать файл','error');}finally{$('importFile').value='';}};reader.readAsText(file);}
+function importData(file){if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(reader.result),items=Array.isArray(parsed)?parsed:parsed.events;if(!Array.isArray(items))throw new Error('В файле нет списка записей');const valid=items.filter(e=>e&&String(e.title||'').trim()&&TYPES.includes(e.type)&&!Number.isNaN(new Date(e.date).getTime()));if(!valid.length)throw new Error('Не найдено корректных записей');if(!confirm(`Импортировать ${valid.length} записей? Существующие записи сохранятся.`))return;let id=Math.max(0,...events.map(e=>Number(e.id)||0));valid.forEach(e=>events.push({id:++id,title:String(e.title).trim(),type:e.type,date:new Date(e.date).toISOString(),desc:String(e.desc||'')}));if(!Array.isArray(parsed)){if(Array.isArray(parsed.tasks))tasks=parsed.tasks.filter(x=>x&&x.title&&['todo','doing','done'].includes(x.status));if(Array.isArray(parsed.timetableSlots))timetableSlots=parsed.timetableSlots.filter(x=>x&&x.title);if(Array.isArray(parsed.semesterGoals))semesterGoals=parsed.semesterGoals.filter(x=>x&&x.title);if(parsed.studentProfile&&typeof parsed.studentProfile==='object')studentProfile=parsed.studentProfile;if(Array.isArray(parsed.grades))grades=parsed.grades.filter(g=>g&&g.subject&&Number(g.score)>=1&&Number(g.score)<=5);if(parsed.stage12Preferences&&typeof parsed.stage12Preferences==='object')s12Prefs={...parsed.stage12Preferences};if(parsed.stage12Achievements&&typeof parsed.stage12Achievements==='object')s12Achievements={...parsed.stage12Achievements};if(parsed.aiCenter)aiCenter=aiNormalizeCenter(parsed.aiCenter);if(Array.isArray(parsed.trash))trash=normalizeTrash(parsed.trash);if(Array.isArray(parsed.notes))notes=notesNormalize(parsed.notes);if(parsed.focus)focusData=normalizeFocus(parsed.focus);s12SavePrefs();aiSaveLocal();trashSaveLocal();notesSaveLocal();focusSaveLocal();persistStage4();}persist();log('Импорт',`${valid.length} записей`);renderAll();toast(`Импортировано: ${valid.length}`);}catch(err){toast(err.message||'Не удалось прочитать файл','error');}finally{const input=$('importFile');if(input)input.value='';}};reader.readAsText(file);}
 
 $('exportBtn').addEventListener('click',exportData);
 
-$('importBtn').addEventListener('click',()=>$('importFile').click());
-
-$('importFile').addEventListener('change',e=>importData(e.target.files[0]));
+$('importBtn').addEventListener('click',()=>$('s8ImportFile').click());
 
 const S8_BACKUP_KEY='studentDiary.stage8.backup';
 
@@ -19,8 +17,8 @@ const S8_META_KEY='studentDiary.stage8.meta';
 let s8SaveTimer=null;
 
 function s8Payload(){
- return {format:'StudentDiaryPro',version:6,exportedAt:new Date().toISOString(),
- events,tasks,timetableSlots,semesterGoals,studentProfile,grades,logs:logs.slice(0,200),preferences:s12Prefs,achievements:s12Achievements,aiCenter:aiCenter,trash:trash};
+ return {format:'StudentDiaryPro',version:7,exportedAt:new Date().toISOString(),
+ events,tasks,timetableSlots,semesterGoals,studentProfile,grades,logs:logs.slice(0,200),preferences:s12Prefs,achievements:s12Achievements,aiCenter:aiCenter,trash:trash,notes:notes,focus:focusData};
 }
 
 function s8Size(value){return new Blob([value]).size;}
@@ -63,10 +61,10 @@ function s8Download(){
  log('Экспорт','Полная резервная копия без API-ключа');toast('Файл резервной копии скачан');
 }
 
-function s8Restore(){
+function s8Restore(options){
   let data;try{data=JSON.parse(stateGet(S8_BACKUP_KEY)||'null');}catch{}
  if(!data||data.format!=='StudentDiaryPro'||!Array.isArray(data.events)){toast('Резервная копия повреждена или не распознана','error');return;}
- if(!confirm(`Восстановить копию от ${new Date(data.exportedAt).toLocaleString('ru-RU')}? Текущие данные будут заменены.`))return;
+ if(options!==true&&!confirm(`Восстановить копию от ${new Date(data.exportedAt).toLocaleString('ru-RU')}? Текущие данные будут заменены.`))return;
  events=data.events.filter(e=>e&&e.title&&TYPES.includes(e.type)&&!Number.isNaN(new Date(e.date).getTime()));
  tasks=Array.isArray(data.tasks)?data.tasks.filter(x=>x&&x.title&&['todo','doing','done'].includes(x.status)):[];
  timetableSlots=Array.isArray(data.timetableSlots)?data.timetableSlots.filter(x=>x&&x.title):[];
@@ -74,11 +72,15 @@ function s8Restore(){
  studentProfile=data.studentProfile&&typeof data.studentProfile==='object'?data.studentProfile:{};
  grades=Array.isArray(data.grades)?data.grades.filter(g=>g&&g.subject&&Number(g.score)>=1&&Number(g.score)<=5):[];
  logs=Array.isArray(data.logs)?data.logs.slice(0,200):[];
- if(data.preferences&&typeof data.preferences==='object')s12Prefs={...data.preferences};
- if(data.achievements&&typeof data.achievements==='object')s12Achievements={...data.achievements};
- if(data.aiCenter)aiCenter=aiNormalizeCenter(data.aiCenter);
- if(Array.isArray(data.trash))trash=normalizeTrash(data.trash);
- s12SavePrefs();aiSaveLocal();trashSaveLocal();
+ const restoredPrefs=data.preferences&&typeof data.preferences==='object'?data.preferences:data.stage12Preferences;
+ const restoredAchievements=data.achievements&&typeof data.achievements==='object'?data.achievements:data.stage12Achievements;
+ s12Prefs=restoredPrefs&&typeof restoredPrefs==='object'?{...restoredPrefs}:{};
+ s12Achievements=restoredAchievements&&typeof restoredAchievements==='object'?{...restoredAchievements}:{};
+ aiCenter=data.aiCenter?aiNormalizeCenter(data.aiCenter):aiNormalizeCenter(null);
+ trash=Array.isArray(data.trash)?normalizeTrash(data.trash):[];
+ notes=Array.isArray(data.notes)?notesNormalize(data.notes):[];
+ focusData=data.focus?normalizeFocus(data.focus):normalizeFocus(null);
+ s12SavePrefs();aiSaveLocal();trashSaveLocal();notesSaveLocal();focusSaveLocal();
  persist();persistStage4();persistLogs();renderProfile();renderAll();s8Refresh();
  log('Восстановление','Локальная резервная копия');toast('Данные восстановлены');
 }
@@ -88,14 +90,15 @@ function s8Import(file){
  reader.onload=()=>{
   try{
    const data=JSON.parse(reader.result);
+   if(Array.isArray(data)){importData(file);return;}
    if(!data||!Array.isArray(data.events))throw new Error('В файле не найдены данные ежедневника.');
-   if(!confirm('Импортировать эту резервную копию? Текущие данные будут заменены.'))return;
+   if(!confirm('Импортировать эту резервную копию? Текущие записи, задачи, оценки, заметки, Focus Mode, корзина и настройки будут заменены.'))return;
    const safe={...data,format:'StudentDiaryPro'};
     stateSet(S8_BACKUP_KEY,JSON.stringify(safe));
     stateSet(S8_META_KEY,JSON.stringify({time:new Date().toISOString(),size:s8FormatBytes(s8Size(JSON.stringify(safe)))}));
-   s8Restore();
+   s8Restore(true);
   }catch(e){toast(e.message||'Не удалось прочитать файл','error');}
-  finally{$('importFile').value='';}
+  finally{const input=$('s8ImportFile');if(input)input.value='';}
  };
  reader.readAsText(file);
 }
@@ -106,7 +109,9 @@ $('s8Export').addEventListener('click',s8Download);
 
 $('s8Restore').addEventListener('click',s8Restore);
 
-$('s8Import').addEventListener('click',()=>$('importFile').click());
+$('s8Import').addEventListener('click',()=>$('s8ImportFile').click());
+
+$('s8ImportFile').addEventListener('change',e=>{const file=e.target.files?.[0];if(file)s8Import(file);});
 
 $('s8DeleteBackup').addEventListener('click',()=>{
   if(!stateGet(S8_BACKUP_KEY)){toast('Резервной копии пока нет');return;}
@@ -158,7 +163,7 @@ async function s9Request(path,options={}){
 }
 
 function s9Payload(){
- return s9Clone({events,tasks,timetableSlots,semesterGoals,studentProfile,grades,logs:logs.slice(0,200),preferences:s12Prefs,achievements:s12Achievements,aiCenter:aiCenter,trash:trash});
+ return s9Clone({events,tasks,timetableSlots,semesterGoals,studentProfile,grades,logs:logs.slice(0,200),preferences:s12Prefs,achievements:s12Achievements,aiCenter:aiCenter,trash:trash,notes:notes,focus:focusData});
 }
 
 function s9ValidatePayload(data){
@@ -171,14 +176,14 @@ function s9ValidatePayload(data){
   studentProfile:data.studentProfile&&typeof data.studentProfile==='object'?data.studentProfile:{},
   grades:Array.isArray(data.grades)?data.grades.filter(g=>g&&g.subject&&Number(g.score)>=1&&Number(g.score)<=5):[],
   logs:Array.isArray(data.logs)?data.logs.slice(0,200):[], preferences:data.preferences&&typeof data.preferences==='object'?data.preferences:{}, achievements:data.achievements&&typeof data.achievements==='object'?data.achievements:{},
-  aiCenter:aiNormalizeCenter(data.aiCenter), trash:normalizeTrash(data.trash)
+  aiCenter:aiNormalizeCenter(data.aiCenter), trash:normalizeTrash(data.trash), notes:notesNormalize(data.notes), focus:normalizeFocus(data.focus)
  };
 }
 
 function s9EmptyPayload(){return s9ValidatePayload({events:[]});}
 
 function s9HasMeaningfulData(data){
- return ['events','tasks','timetableSlots','semesterGoals','grades','logs','trash'].some(k=>Array.isArray(data[k])&&data[k].length>0)||s9HasValues(data.studentProfile)||s9HasValues(data.preferences)||s9HasValues(data.achievements)||(typeof aiHasMeaningfulData==='function'&&aiHasMeaningfulData(data.aiCenter));
+ return ['events','tasks','timetableSlots','semesterGoals','grades','logs','trash','notes'].some(k=>Array.isArray(data[k])&&data[k].length>0)||s9HasValues(data.studentProfile)||s9HasValues(data.preferences)||s9HasValues(data.achievements)||(typeof aiHasMeaningfulData==='function'&&aiHasMeaningfulData(data.aiCenter))||(typeof focusHasMeaningfulData==='function'&&focusHasMeaningfulData(data.focus));
 }
 
 function s9AccountPrefix(user){return `studentDiary.account.${user.id}.`;}
@@ -189,7 +194,7 @@ function s9ReadWorkspace(){
  return s9ValidatePayload({
   events:s9RawJson('studentDiary.events',[]),tasks:s9RawJson(STAGE4.tasksKey,[]),timetableSlots:s9RawJson(STAGE4.slotsKey,[]),semesterGoals:s9RawJson(STAGE4.goalsKey,[]),
   studentProfile:s9RawJson(STAGE4.profileKey,{}),grades:s9RawJson(STAGE4.gradesKey,[]),logs:s9RawJson('studentDiary.logs',[]),
-  preferences:s9RawJson('studentDiary.stage12.preferences',{}),achievements:s9RawJson('studentDiary.stage12.achievements',{}),aiCenter:s9RawJson('studentDiary.aiCenter',null),trash:s9RawJson('studentDiary.trash',[])
+  preferences:s9RawJson('studentDiary.stage12.preferences',{}),achievements:s9RawJson('studentDiary.stage12.achievements',{}),aiCenter:s9RawJson('studentDiary.aiCenter',null),trash:s9RawJson('studentDiary.trash',[]),notes:s9RawJson('studentDiary.notes',[]),focus:s9RawJson('studentDiary.focus',null)
  });
 }
 
@@ -201,8 +206,12 @@ function s9SetMemory(data){
  s12Prefs=s9Clone(clean.preferences);s12Achievements=s9Clone(clean.achievements);
  aiCenter=s9Clone(clean.aiCenter);
  trash=normalizeTrash(clean.trash);
+ notes=notesNormalize(clean.notes);
+ focusData=normalizeFocus(clean.focus);
  if(typeof aiSaveLocal==='function')aiSaveLocal();
  if(typeof trashSaveLocal==='function')trashSaveLocal();
+ if(typeof notesSaveLocal==='function')notesSaveLocal();
+ if(typeof focusSaveLocal==='function')focusSaveLocal();
 }
 
 function s9WriteCurrentRaw(){
@@ -211,6 +220,8 @@ function s9WriteCurrentRaw(){
  stateSet('studentDiary.stage12.preferences',JSON.stringify(s12Prefs));stateSet('studentDiary.stage12.achievements',JSON.stringify(s12Achievements));
  stateSet('studentDiary.aiCenter',JSON.stringify(aiCenter));
  stateSet('studentDiary.trash',JSON.stringify(trash));
+ stateSet('studentDiary.notes',JSON.stringify(notes));
+ stateSet('studentDiary.focus',JSON.stringify(focusData));
 }
 
 function s9HasWorkspaceCache(){return localStorage.getItem(activeStoragePrefix+'studentDiary.events')!==null||localStorage.getItem(activeStoragePrefix+'sync.meta')!==null;}
@@ -289,6 +300,8 @@ function s9MergePayloads(base,local,remote){
  for(const key of ['studentProfile','preferences','achievements'])data[key]=s9MergeObjects(b[key],l[key],r[key]);
  data.aiCenter=s9MergeAiCenter(b.aiCenter,l.aiCenter,r.aiCenter);
  const trashMerge=s9MergeEntityArrays(b.trash,l.trash,r.trash);data.trash=trashMerge.items;conflicts.push(...trashMerge.conflicts.map(c=>({...c,collection:'trash'})));
+ const notesMerge=s9MergeEntityArrays(b.notes,l.notes,r.notes);data.notes=notesMerge.items;conflicts.push(...notesMerge.conflicts.map(c=>({...c,collection:'notes'})));
+ data.focus=s9MergeFocus(b.focus,l.focus,r.focus);
  return {data:s9ValidatePayload(data),conflicts};
 }
 
@@ -301,6 +314,14 @@ function s9MergeAiCenter(base,local,remote){
  for(const id of baseSet)if(!localSet.has(id))out.delete(id);
  const timestamps=[b.updatedAt,l.updatedAt,r.updatedAt].filter(Boolean).sort();
  return aiNormalizeCenter({version:1,settings,plan,dismissed:Array.from(out),updatedAt:timestamps[timestamps.length-1]||null});
+}
+
+function s9MergeFocus(base,local,remote){
+ const b=normalizeFocus(base),l=normalizeFocus(local),r=normalizeFocus(remote);
+ const settings=s9MergeObjects(b.settings,l.settings,r.settings);
+ const history=s9MergeEntityArrays(b.history,l.history,r.history).items;
+ const timestamps=[b.updatedAt,l.updatedAt,r.updatedAt].filter(Boolean).sort();
+ return normalizeFocus({version:1,settings,history,updatedAt:timestamps[timestamps.length-1]||null});
 }
 
 function s9ApplyRemote(data,revision,updatedAt,metaBase=null){
@@ -445,6 +466,7 @@ function s9ActivateWorkspace(user,options={}){
  const previousUser=s9User;
  if(activeStoragePrefix!==targetPrefix)s9WriteCurrentRaw();
  clearTimeout(s12SyncTimer);s12SyncTimer=null;s9SyncGeneration++;s9SyncPending=false;s9SyncBusy=false;s9SyncPromise=null;s9User=user||null;
+ if(typeof notesOnAuth==='function')notesOnAuth();
  if(user){
   activeStoragePrefix=targetPrefix;
   s9ApplyingRemote=true;
@@ -466,6 +488,7 @@ function s9ActivateWorkspace(user,options={}){
   if(typeof s8Refresh==='function')s8Refresh();
  }
  if(previousUser&&previousUser.id!==user?.id&&typeof s12DetachPushForLogout==='function')Promise.resolve(s12DetachPushForLogout()).catch(()=>{});
+ if(typeof focusOnAuth==='function')focusOnAuth();
  if(typeof s8Snapshot==='function'){try{s8Snapshot(true);}catch{}}
  if(typeof taOnAccountChange==='function')taOnAccountChange();
 }
@@ -502,6 +525,7 @@ function s9RenderAuth(){
  $('s9Password').autocomplete=s9Mode==='login'?'current-password':'new-password';
  if(typeof reliabilityOnAuth==='function')reliabilityOnAuth();
  else if(typeof reliabilityRenderAuth==='function')reliabilityRenderAuth();
+ if(typeof focusOnAuth==='function')focusOnAuth();
 }
 
 $('s9ToggleMode').addEventListener('click',()=>{s9Mode=s9Mode==='login'?'register':'login';s9RenderAuth();s9Msg(s9Mode==='register'?'Используйте почту, к которой у вас есть доступ, и уникальный пароль.':'Введите данные аккаунта.');});

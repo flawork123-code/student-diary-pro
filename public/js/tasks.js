@@ -27,19 +27,29 @@ function renderTasks(){
  syncListModal('tasks');
 }
 
+function timetableDayName(day){return ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'][Number(day)]||'';}
+
 function renderTimetable(){
  const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
  const hours=Array.from({length:14},(_,i)=>i+8);
- let markup='<div class="time-head">ВРЕМЯ</div>'+days.map(d=>`<div class="day-head">${d}</div>`).join('');
- hours.forEach(h=>{
-  markup+=`<div class="time-cell hour">${String(h).padStart(2,'0')}:00</div>`;
+ const monday=slotWeekStart(new Date());
+ const weekDates=days.map((_,index)=>{const date=new Date(monday);date.setDate(monday.getDate()+index);return date;});
+ const weekLabel=$('timetableWeekLabel');
+ if(weekLabel){const end=new Date(weekDates[6]);weekLabel.textContent=`${monday.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})} — ${end.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}`;}
+ let activeCount=0;
+ let markup='<div class="time-head">ВРЕМЯ</div>'+days.map((day,index)=>`<div class="day-head">${day}<small>${weekDates[index].getDate()}</small></div>`).join('');
+ hours.forEach(hour=>{
+  markup+=`<div class="time-cell hour">${String(hour).padStart(2,'0')}:00</div>`;
   for(let day=0;day<7;day++){
-   const slots=timetableSlots.filter(s=>Number(s.day)===day&&Number(s.hour)===h).sort((a,b)=>String(a.minute).localeCompare(String(b.minute)));
-   markup+=`<div class="time-cell">${slots.map(s=>`<button class="slot-chip" data-slot-edit="${s.id}">${safeText(s.title)}<small>${String(s.hour).padStart(2,'0')}:${String(s.minute||'00').padStart(2,'0')}</small></button>`).join('')}</div>`;
+   const date=weekDates[day];
+   const slots=timetableSlots.filter(slot=>Number(slot.day)===day&&Number(slot.hour)===hour&&slotActiveOnDate(slot,date)).sort((a,b)=>String(a.minute).localeCompare(String(b.minute)));
+   activeCount+=slots.length;
+   markup+=`<div class="time-cell slot-cell" data-day="${day}" data-hour="${hour}">${slots.map(slot=>`<button type="button" class="slot-chip" draggable="true" data-slot-edit="${slot.id}" data-slot-id="${slot.id}" title="Перетащите, чтобы перенести занятие. Нажмите, чтобы изменить.">${safeText(slot.title)}<small>${String(slot.hour).padStart(2,'0')}:${String(slot.minute||'00').padStart(2,'0')}${Number(slot.repeatWeeks)===2?' · раз в 2 нед.':(slot.startDate||slot.endDate?' · по датам':'')}</small></button>`).join('')}</div>`;
   }
  });
  $('timetableGrid').innerHTML=markup;
- $('timetableEmpty').hidden=timetableSlots.length>0;
+ const empty=$('timetableEmpty');
+ if(empty){empty.hidden=activeCount>0;empty.textContent=timetableSlots.length?'На этой неделе занятий нет: возможно, действует повторение раз в 2 недели или диапазон дат.':'Пока нет регулярных занятий. Добавьте первое, чтобы заполнить расписание.';}
 }
 
 function renderGoals(){
@@ -62,6 +72,8 @@ function editTask(id){openStage5Form('task',id);}
 function moveTask(id,dir){
  const t=tasks.find(x=>x.id===Number(id));if(!t)return;
  const states=['todo','doing','done'],index=states.indexOf(t.status);t.status=states[Math.max(0,Math.min(2,index+dir))];
+ if(t.status==='done')t.completedAt=t.completedAt||new Date().toISOString();else delete t.completedAt;
+ log('Статус задачи',`${t.title}: ${TASK_STATUS_LABELS[t.status]||t.status}`);
  persistStage4();renderTasks();
 }
 
@@ -86,7 +98,13 @@ $('tasksSection').addEventListener('click',handleTaskAction);
 
 $('addSlotBtn').addEventListener('click',addSlot);
 
-$('timetableGrid').addEventListener('click',e=>{const b=e.target.closest('[data-slot-edit]');if(b)editSlot(b.dataset.slotEdit);});
+let draggedSlotId=null,slotDragJustEnded=false;
+$('timetableGrid').addEventListener('dragstart',e=>{const chip=e.target.closest('.slot-chip');if(!chip)return;draggedSlotId=Number(chip.dataset.slotId);chip.classList.add('dragging');if(e.dataTransfer){e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(draggedSlotId));}catch{}}});
+$('timetableGrid').addEventListener('dragend',e=>{const chip=e.target.closest('.slot-chip');if(chip)chip.classList.remove('dragging');document.querySelectorAll('#timetableGrid .slot-cell').forEach(cell=>cell.classList.remove('drop-target'));draggedSlotId=null;slotDragJustEnded=true;setTimeout(()=>{slotDragJustEnded=false;},220);});
+$('timetableGrid').addEventListener('dragover',e=>{const cell=e.target.closest('.slot-cell');if(!cell||!draggedSlotId)return;e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='move';cell.classList.add('drop-target');});
+$('timetableGrid').addEventListener('dragleave',e=>{const cell=e.target.closest('.slot-cell');if(cell&&!cell.contains(e.relatedTarget))cell.classList.remove('drop-target');});
+$('timetableGrid').addEventListener('drop',e=>{const cell=e.target.closest('.slot-cell');if(!cell)return;e.preventDefault();const slot=timetableSlots.find(item=>Number(item.id)===Number(draggedSlotId));const newDay=Number(cell.dataset.day),newHour=Number(cell.dataset.hour);if(slot&&Number.isFinite(newDay)&&Number.isFinite(newHour)&&(Number(slot.day)!==newDay||Number(slot.hour)!==newHour)){const oldDay=Number(slot.day),oldHour=Number(slot.hour);slot.day=newDay;slot.hour=newHour;persistStage4();log('Расписание',`${slot.title}: ${timetableDayName(oldDay)} ${String(oldHour).padStart(2,'0')}:${String(slot.minute||'00')} → ${timetableDayName(newDay)} ${String(newHour).padStart(2,'0')}:${String(slot.minute||'00')}`);renderAll();toast('Занятие перенесено');}cell.classList.remove('drop-target');});
+$('timetableGrid').addEventListener('click',e=>{if(slotDragJustEnded)return;const b=e.target.closest('[data-slot-edit]');if(b)editSlot(b.dataset.slotEdit);});
 
 $('addGoalBtn').addEventListener('click',addGoal);
 
@@ -101,7 +119,7 @@ $('goalsGrid').addEventListener('click',e=>{
 
 let stage5Kind='',stage5EditId=null;
 
-const stage5Today=()=>new Date().toISOString().slice(0,10);
+const stage5Today=()=>localDayKey();
 
 function stage5Field(label,id,value='',type='text',extra=''){return `<div class="form-row"><label for="s5_${id}">${label}</label><input class="field" id="s5_${id}" type="${type}" value="${safeText(value)}" ${extra}></div>`;}
 
@@ -111,7 +129,7 @@ function stage5Select(label,id,value,options){return `<div class="form-row"><lab
 
 function openStage5Form(kind,id=null){stage5Kind=kind;stage5EditId=id===null?null:Number(id);let x=null,fields='',title='';
  if(kind==='task'){x=tasks.find(v=>v.id===stage5EditId)||{};title=stage5EditId?'Изменить задачу':'Новая задача';fields=stage5Field('Название *','title',x.title||'','text','required maxlength="120"')+stage5Field('Предмет','subject',x.subject||'','text','maxlength="80" placeholder="Например, математика"')+stage5Area('Описание','desc',x.desc||'')+stage5Field('Срок выполнения','due',x.due||'','date')+stage5Select('Приоритет','priority',x.priority||'normal',[['low','Низкий'],['normal','Обычный'],['high','Высокий']])+stage5Select('Статус','status',x.status||'todo',[['todo','К выполнению'],['doing','В процессе'],['done','Готово']])+stage5Area('Этапы выполнения (по одному в строке)','subtasks',(Array.isArray(x.subtasks)?x.subtasks.map(item=>item?.title||'').filter(Boolean).join('\n'):''),'')}
- if(kind==='slot'){x=timetableSlots.find(v=>v.id===stage5EditId)||{};title=stage5EditId?'Изменить занятие':'Новое занятие';fields=stage5Field('Название *','title',x.title||'','text','required maxlength="100"')+stage5Select('День недели','day',x.day??0,[['0','Понедельник'],['1','Вторник'],['2','Среда'],['3','Четверг'],['4','Пятница'],['5','Суббота'],['6','Воскресенье']])+stage5Field('Время','time',`${String(x.hour??9).padStart(2,'0')}:${String(x.minute??'00').padStart(2,'0')}`,'time','required min="08:00" max="21:59"')+stage5Area('Примечание','desc',x.desc||'')+(stage5EditId?'<button type="button" class="btn danger" id="stage5DeleteSlot">Удалить занятие</button>':'');}
+ if(kind==='slot'){x=timetableSlots.find(v=>v.id===stage5EditId)||{};title=stage5EditId?'Изменить занятие':'Новое занятие';fields=stage5Field('Название *','title',x.title||'','text','required maxlength="100"')+stage5Select('День недели','day',x.day??0,[['0','Понедельник'],['1','Вторник'],['2','Среда'],['3','Четверг'],['4','Пятница'],['5','Суббота'],['6','Воскресенье']])+stage5Field('Время','time',`${String(x.hour??9).padStart(2,'0')}:${String(x.minute??'00').padStart(2,'0')}`,'time','required min="08:00" max="21:59"')+stage5Select('Повторение','repeatWeeks',Number(x.repeatWeeks)===2?2:1,[['1','Каждую неделю'],['2','Каждую 2-ю неделю']])+stage5Field('Действует с','startDate',x.startDate||'','date')+stage5Field('Действует до','endDate',x.endDate||'','date')+stage5Area('Примечание','desc',x.desc||'')+'<p class="hint">Для повтора раз в 2 недели укажите дату начала — от неё считаются активные недели. Пустые даты — без ограничений. Перетаскивать занятия можно мышью; на телефоне меняйте день и время здесь.</p>'+(stage5EditId?'<button type="button" class="btn danger" id="stage5DeleteSlot">Удалить занятие</button>':'');}
  if(kind==='goal'){x=semesterGoals.find(v=>v.id===stage5EditId)||{};title=stage5EditId?'Изменить цель':'Новая цель';fields=stage5Field('Название *','title',x.title||'','text','required maxlength="120"')+stage5Select('Категория','category',x.category||'Учёба',[['Учёба','Учёба'],['Навыки','Навыки'],['Проект','Проект'],['Личное','Личное']])+stage5Area('Описание','desc',x.desc||'')+stage5Field('Срок','deadline',x.deadline||'','date')+stage5Field('Прогресс, %','progress',x.progress??0,'number','min="0" max="100"');}
  if(kind==='grade'){x=grades.find(v=>v.id===stage5EditId)||{};title=stage5EditId?'Изменить оценку':'Новая оценка';fields=stage5Field('Предмет *','subject',x.subject||'','text','required maxlength="80"')+stage5Select('Оценка','score',x.score||5,[['5','5 — отлично'],['4','4 — хорошо'],['3','3 — удовлетворительно'],['2','2 — неудовлетворительно'],['1','1']])+stage5Field('Дата','date',x.date||stage5Today(),'date','required')+stage5Area('Комментарий','note',x.note||'');}
  $('stage5ModalTitle').textContent=title;$('stage5Fields').innerHTML=fields;const delSlot=$('stage5DeleteSlot');if(delSlot)delSlot.addEventListener('click',()=>{if(confirm('Удалить это занятие из расписания?')){timetableSlots=timetableSlots.filter(v=>v.id!==stage5EditId);persistStage4();closeModal('stage5Modal');renderTimetable();toast('Занятие удалено');}});openModal('stage5Modal');}
@@ -129,10 +147,11 @@ $('stage5Form').addEventListener('submit',e=>{e.preventDefault();const val=id=>$
    return {id:'sub-'+Date.now().toString(36)+'-'+index+'-'+Math.random().toString(36).slice(2,5),title:line.slice(0,140),done:false};
   });
   const obj={id:stage5EditId??nextId(tasks),title,desc:val('desc').trim(),subject:val('subject').trim().slice(0,80),due:val('due'),priority:val('priority'),status:val('status'),subtasks};
+  if(obj.status==='done')obj.completedAt=(old&&old.status==='done'&&old.completedAt)?old.completedAt:new Date().toISOString();else delete obj.completedAt;
   if(stage5EditId)tasks=tasks.map(t=>t.id===stage5EditId?obj:t);else tasks.push(obj);
   logAction=stage5EditId?'Изменение задачи':'Новая задача';logTitle=title;
  }
- if(stage5Kind==='slot'){const [hour,minute]=val('time').split(':');const obj={id:stage5EditId??nextId(timetableSlots),title,desc:val('desc').trim(),day:Number(val('day')),hour:Number(hour),minute};if(stage5EditId)timetableSlots=timetableSlots.map(t=>t.id===stage5EditId?obj:t);else timetableSlots.push(obj);logAction=stage5EditId?'Изменение занятия':'Новое занятие';logTitle=title;}
+ if(stage5Kind==='slot'){const [hour,minute]=val('time').split(':');const repeatWeeks=Number(val('repeatWeeks'))===2?2:1;let startDate=val('startDate'),endDate=val('endDate');if(repeatWeeks===2&&!startDate)startDate=stage5Today();if(startDate&&endDate&&endDate<startDate){toast('Дата окончания не может быть раньше даты начала','error');return;}const obj={id:stage5EditId??nextId(timetableSlots),title,desc:val('desc').trim(),day:Number(val('day')),hour:Number(hour),minute,repeatWeeks,startDate,endDate};if(stage5EditId)timetableSlots=timetableSlots.map(t=>t.id===stage5EditId?obj:t);else timetableSlots.push(obj);logAction=stage5EditId?'Изменение занятия':'Новое занятие';logTitle=title;}
  if(stage5Kind==='goal'){const obj={id:stage5EditId??nextId(semesterGoals),title,category:val('category'),desc:val('desc').trim(),deadline:val('deadline'),progress:Math.max(0,Math.min(100,Number(val('progress'))||0))};if(stage5EditId)semesterGoals=semesterGoals.map(t=>t.id===stage5EditId?obj:t);else semesterGoals.push(obj);logAction=stage5EditId?'Изменение цели':'Новая цель';logTitle=title;}
  if(stage5Kind==='grade'){const subject=val('subject').trim(),score=Number(val('score')),obj={id:stage5EditId??nextId(grades),subject,score,date:val('date')||stage5Today(),note:val('note').trim()};if(stage5EditId)grades=grades.map(t=>t.id===stage5EditId?obj:t);else grades.push(obj);logAction=stage5EditId?'Изменение оценки':'Новая оценка';logTitle=`${subject}: ${score}`;}
  if(logAction)log(logAction,logTitle);
@@ -150,7 +169,7 @@ $('tasksSection').addEventListener('dragstart',e=>{const card=e.target.closest('
 
 $('tasksSection').addEventListener('dragend',e=>{const card=e.target.closest('.task-card');if(card)card.classList.remove('dragging');document.querySelectorAll('.task-column').forEach(c=>c.classList.remove('drag-over'));draggedTaskId=null;});
 
-document.querySelectorAll('.task-column').forEach(col=>{col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drag-over');e.dataTransfer.dropEffect='move';});col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget))col.classList.remove('drag-over');});col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('drag-over');const target=col.querySelector('.task-list')?.id,status=taskStatusByTarget[target],id=draggedTaskId||Number(e.dataTransfer.getData('text/plain'));const t=tasks.find(x=>x.id===id);if(t&&status){t.status=status;persistStage4();renderTasks();toast('Статус задачи обновлён');}});});
+document.querySelectorAll('.task-column').forEach(col=>{col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drag-over');e.dataTransfer.dropEffect='move';});col.addEventListener('dragleave',e=>{if(!col.contains(e.relatedTarget))col.classList.remove('drag-over');});col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('drag-over');const target=col.querySelector('.task-list')?.id,status=taskStatusByTarget[target],id=draggedTaskId||Number(e.dataTransfer.getData('text/plain'));const t=tasks.find(x=>x.id===id);if(t&&status&&t.status!==status){t.status=status;if(status==='done')t.completedAt=t.completedAt||new Date().toISOString();else delete t.completedAt;log('Статус задачи',`${t.title}: ${TASK_STATUS_LABELS[status]||status}`);persistStage4();renderTasks();toast('Статус задачи обновлён');}});});
 
 function taskCardHTML(t,draggable=true){
  const overdue=isTaskOverdue(t);
@@ -254,7 +273,7 @@ function renderTaskDetail(){
   <div class="task-detail-progress"><div class="task-progress-label"><span>Выполнение этапов</span><b>${progress.total?`${progress.done}/${progress.total} · ${progress.percent}%`:'этапы не заданы'}</b></div><div class="task-progress-bar"><i style="width:${progress.percent}%"></i></div></div>
   <section class="task-detail-section"><h3>Этапы выполнения</h3><div class="task-subtask-list">${subtaskHtml}</div><form id="taskSubtaskForm" class="task-subtask-add"><input class="field" id="taskSubtaskInput" placeholder="Добавить этап…" maxlength="140" autocomplete="off"><button class="btn" type="submit">＋ Этап</button><button class="btn" type="button" id="taskAutoSubtasks">✦ Разбить на этапы</button></form></section>
   <section class="task-detail-section"><h3>Фото и файлы</h3><div id="taskAttachments"><div class="ai-muted">Загружаем вложения…</div></div></section>
-  <div class="task-detail-actions"><button class="btn" type="button" id="taskDetailEdit">✎ Редактировать</button><button class="btn danger" type="button" id="taskDetailRemove">В корзину</button><button class="btn primary" type="button" data-close="taskDetailModal">Готово</button></div>`;
+  <div class="task-detail-actions"><button class="btn" type="button" id="taskDetailEdit">✎ Редактировать</button><button class="btn" type="button" id="taskDetailNote">✦ В заметку</button><button class="btn danger" type="button" id="taskDetailRemove">В корзину</button><button class="btn primary" type="button" data-close="taskDetailModal">Готово</button></div>`;
  renderTaskDetailAttachments();
 }
 
@@ -285,7 +304,7 @@ async function uploadTaskAttachment(file){
   const response=await fetch(`/api/attachments?entityType=task&entityId=${encodeURIComponent(task.id)}&name=${encodeURIComponent(file.name)}`,{method:'POST',credentials:'same-origin',headers:{'Content-Type':file.type||'application/octet-stream'},body:file});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||`Не удалось загрузить файл (${response.status}).`);
-  log('Вложение',`${file.name} · ${task.title}`);
+  log('Вложение',`${file.name} · ${task.title}`);if(typeof gameRender==='function')gameRender();
   toast('Файл прикреплён');
   await loadTaskAttachments(taskDetailId);
  }catch(error){toast(error.message||'Не удалось загрузить файл','error');if(status)status.textContent=error.message||'Ошибка загрузки';}
@@ -298,7 +317,7 @@ async function deleteTaskAttachment(id){
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||'Не удалось удалить файл.');
   taskDetailAttachments=taskDetailAttachments.filter(item=>String(item.id)!==String(id));
-  log('Вложение','Удалено вложение');
+  log('Вложение','Удалено вложение');if(typeof gameRender==='function')gameRender();
   renderTaskDetailAttachments();toast('Вложение удалено');
  }catch(error){toast(error.message||'Не удалось удалить файл','error');}
 }
@@ -308,6 +327,7 @@ function handleTaskDetailClick(event){
  if(target.closest('[data-close="taskDetailModal"]')){closeTaskDetail();return;}
  const task=currentTaskDetail();if(!task||!target.closest('#taskDetailModal'))return;
  if(target.closest('#taskDetailEdit')){const id=task.id;closeTaskDetail();editTask(id);return;}
+ if(target.closest('#taskDetailNote')){const id=task.id;closeTaskDetail();if(typeof notesFromTask==='function')notesFromTask(id);else toast('Модуль заметок ещё не загружен','error');return;}
  if(target.closest('#taskDetailRemove')){if(!confirm(`Удалить задачу «${task.title}»? Она переместится в корзину.`))return;trashAdd('task',task);tasks=tasks.filter(item=>item.id!==task.id);log('В корзину',`Задача: ${task.title}`);persistStage4();closeTaskDetail();renderAll();toast('Задача перемещена в корзину');return;}
  const toggle=target.closest('[data-subtask-toggle]');
  if(toggle){const index=Number(toggle.dataset.subtaskToggle),subtask=Array.isArray(task.subtasks)?task.subtasks[index]:null;if(!subtask)return;subtask.done=!subtask.done;persistStage4();log(subtask.done?'Этап выполнен':'Этап возвращён',`${task.title}: ${subtask.title}`);renderTaskDetail();renderTasks();return;}

@@ -10,21 +10,21 @@ render=function(){baseRender();if($('calendarGrid')){renderCalendar();renderAnal
 
 const s8OriginalPersist=persist;
 
-persist=function(){s8OriginalPersist();s8ScheduleSnapshot();s8Refresh();if(typeof aiRender==='function')aiRender();};
+persist=function(){s8OriginalPersist();s8ScheduleSnapshot();s8Refresh();if(typeof aiRender==='function')aiRender();if(typeof gameRender==='function')gameRender();};
 
 const s8OriginalPersistStage4=persistStage4;
 
-persistStage4=function(){s8OriginalPersistStage4();s8ScheduleSnapshot();s8Refresh();if(typeof aiRender==='function')aiRender();};
+persistStage4=function(){s8OriginalPersistStage4();s8ScheduleSnapshot();s8Refresh();if(typeof aiRender==='function')aiRender();if(typeof gameRender==='function')gameRender();};
 
 function s12RefreshAll(){s12InitProfile();s12RenderAnalytics();s12RenderPlanner();s12RenderAchievements();}
 
 const s12OriginalRenderAll=renderAll;
 
-renderAll=function(){s12OriginalRenderAll();s12RefreshAll();if(typeof aiRender==='function')aiRender();};
+renderAll=function(){s12OriginalRenderAll();s12RefreshAll();if(typeof notesRender==='function')notesRender();if(typeof focusRender==='function')focusRender();if(typeof gameRender==='function')gameRender();if(typeof aiRender==='function')aiRender();};
 
 const s12OriginalPersist=persist;
 
-persist=function(){s12OriginalPersist();s12QueueSync();if(typeof aiRender==='function')aiRender();};
+persist=function(){s12OriginalPersist();s12QueueSync();if(typeof aiRender==='function')aiRender();if(typeof gameRender==='function')gameRender();};
 
 renderGrades();
 

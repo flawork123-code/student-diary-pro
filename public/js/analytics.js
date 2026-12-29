@@ -94,6 +94,7 @@ function s12RenderAnalytics(){
 }
 
 function s12RenderAchievements(){
+ if(typeof gameRenderAchievements==='function'){gameRenderAchievements('s12Achievements',true);return;}
  const completed=events.filter(e=>e.done).length,taskDone=tasks.filter(t=>t.status==='done').length,gradeCount=grades.length,examCount=events.filter(e=>e.type==='Экзамен').length;
  const items=[
   ['first_event','Первый шаг','Добавить первую запись',events.length>0],

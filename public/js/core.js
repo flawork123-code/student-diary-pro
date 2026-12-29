@@ -115,6 +115,22 @@ function localDayKey(value=new Date()){const d=new Date(value);if(Number.isNaN(d
 
 function isTaskOverdue(task,today=localDayKey()){return Boolean(task&&task.status!=='done'&&task.due&&String(task.due)<today);}
 
+function slotWeekStart(value=new Date()){const d=new Date(value);if(Number.isNaN(d.getTime()))return new Date();d.setHours(0,0,0,0);const weekday=(d.getDay()+6)%7;d.setDate(d.getDate()-weekday);return d;}
+
+function slotActiveOnDate(slot,date=new Date()){
+ if(!slot)return false;
+ const day=new Date(date);if(Number.isNaN(day.getTime()))return false;day.setHours(12,0,0,0);
+ const key=localDayKey(day);
+ if(slot.startDate&&key<String(slot.startDate))return false;
+ if(slot.endDate&&key>String(slot.endDate))return false;
+ if(Number(slot.repeatWeeks)===2&&slot.startDate){
+  const anchor=new Date(`${slot.startDate}T12:00:00`);if(Number.isNaN(anchor.getTime()))return true;
+  const diffWeeks=Math.round((slotWeekStart(day)-slotWeekStart(anchor))/(7*86400000));
+  if(diffWeeks<0||diffWeeks%2!==0)return false;
+ }
+ return true;
+}
+
 const EVENTS_PREVIEW_LIMIT=4,GRADES_PREVIEW_LIMIT=6,TASKS_PREVIEW_LIMIT=4;
 
 const TASK_STATUS_ORDER=['todo','doing','done'];
@@ -137,7 +153,7 @@ function s12SavePrefs(){
 /* Safe-delete bin: records removed from the diary stay recoverable for a while. */
 const TRASH_KEY='studentDiary.trash';
 const TRASH_LIMIT=100;
-const TRASH_TYPES=['event','task','grade','goal'];
+const TRASH_TYPES=['event','task','grade','goal','note'];
 
 function normalizeTrash(raw){
  const out=[],seen=new Set();

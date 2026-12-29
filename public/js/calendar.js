@@ -109,7 +109,7 @@ function renderEventsListModal(){
 
 function handleEventAction(e){
  const done=e.target.closest('[data-done]');
- if(done){const item=events.find(x=>x.id===Number(done.dataset.done));if(!item)return;item.done=!item.done;item.doneTouched=true;persist();log(item.done?'Выполнено':'Возвращено в план',item.title);renderAll();toast(item.done?'Отмечено как выполненное':'Снова в активных');return;}
+ if(done){const item=events.find(x=>x.id===Number(done.dataset.done));if(!item)return;item.done=!item.done;item.doneAt=item.done?new Date().toISOString():null;item.doneTouched=true;persist();log(item.done?'Выполнено':'Возвращено в план',item.title);renderAll();toast(item.done?'Отмечено как выполненное':'Снова в активных');return;}
  const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');
  if(edit)editEvent(edit.dataset.edit);
  if(del)deleteEvent(del.dataset.delete);
