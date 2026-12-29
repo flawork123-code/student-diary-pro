@@ -51,6 +51,7 @@ function taRender(){
  $('taLastSync').textContent=when?`Последняя синхронизация: ${when}`:'Синхронизация ещё не выполнялась.';
  $('taExport').disabled=!status?.connected||!status?.lastSyncAt;
  $('taSyncNow').disabled=taBusy;$('taDisconnect').disabled=taBusy;$('taConnectBtn').disabled=taBusy;
+ if(typeof aiOnJournalUpdate==='function')aiOnJournalUpdate();
 }
 
 async function taLoadStatus(quiet=false){

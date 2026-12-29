@@ -1,8 +1,8 @@
 {
   "name": "student-diary-pro",
-  "version": "20.3.0",
+  "version": "20.4.0",
   "private": true,
-  "description": "Student Diary Pro with account-isolated revision-safe sync, polished dark theme, read-only TOP Academy journal integration, startup watchdog and bounded API requests",
+  "description": "Student Diary Pro with modular frontend, AI study center, account-isolated revision-safe sync and read-only TOP Academy journal integration",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

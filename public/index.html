@@ -16,10 +16,11 @@
 <meta name="theme-color" content="#101322">
 <title>Student Diary Pro — Stage 20</title>
 <link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/ai-center.css">
 </head>
 <body>
 <div class="launch-screen" id="launchScreen"><div class="launch-orb">✦</div><div class="launch-brand">STUDY<span>SPACE</span></div><p>Твой учебный день — под контролем</p><div class="launch-progress"><i></i></div></div><script src="/js/launch.js"></script>
-<div class="mobile-more-backdrop" id="mobileMoreBackdrop"></div><div class="mobile-more-sheet" id="mobileMoreSheet"><div class="mobile-sheet-handle"></div><div class="mobile-sheet-title">Все разделы</div><div class="mobile-more-grid"><button data-jump="goalsSection"><span>◎</span>Цели</button><button data-jump="gradesSection"><span>★</span>Оценки</button><button data-jump="insightsSection"><span>◷</span>Уведомления</button><button data-jump="plannerSection"><span>✦</span>Умный план</button><button data-jump="dataHubSection"><span>☁</span>Данные</button><button data-jump="accountSection"><span>♙</span>Аккаунт</button><button data-jump="journalSection"><span>◈</span>Журнал TOP</button><button data-jump="profileSection"><span>♙</span>Профиль</button><button data-jump="stage12to20Section"><span>✦</span>Этапы 12–20</button></div></div>
+<div class="mobile-more-backdrop" id="mobileMoreBackdrop"></div><div class="mobile-more-sheet" id="mobileMoreSheet"><div class="mobile-sheet-handle"></div><div class="mobile-sheet-title">Все разделы</div><div class="mobile-more-grid"><button data-jump="goalsSection"><span>◎</span>Цели</button><button data-jump="gradesSection"><span>★</span>Оценки</button><button data-jump="insightsSection"><span>◷</span>Уведомления</button><button data-jump="aiCenterSection"><span>✦</span>AI-центр</button><button data-jump="dataHubSection"><span>☁</span>Данные</button><button data-jump="accountSection"><span>♙</span>Аккаунт</button><button data-jump="journalSection"><span>◈</span>Журнал TOP</button><button data-jump="profileSection"><span>♙</span>Профиль</button><button data-jump="stage12to20Section"><span>✦</span>Этапы 12–20</button></div></div>
 <aside class="side-rail" aria-label="Основная навигация">
   <div class="rail-brand"><span class="rail-mark">✦</span><span>STUDY<span class="rail-muted">SPACE</span></span></div>
   <div class="rail-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
@@ -31,7 +32,7 @@
 <button class="rail-link" data-jump="goalsSection"><span>◎</span> Цели</button>
 <button class="rail-link" data-jump="gradesSection"><span>★</span> Оценки</button>
 <button class="rail-link" data-jump="insightsSection"><span>◷</span> Уведомления</button>
-<button class="rail-link" data-jump="plannerSection"><span>✦</span> Умный план</button>
+<button class="rail-link" data-jump="aiCenterSection"><span>✦</span> AI-центр</button>
 <button class="rail-link" data-jump="dataHubSection"><span>☁</span> Данные и синхронизация</button>
 <button class="rail-link" data-jump="accountSection"><span>♙</span> Аккаунт</button>
 <button class="rail-link" data-jump="journalSection"><span>◈</span> Журнал TOP</button>
@@ -47,7 +48,7 @@
   <div class="brand"><div class="brand-icon">📚</div><div><h1>Студенческий ежедневник</h1><p>Планируй спокойно. Успевай больше.</p></div></div>
   <div class="actions">
     <button class="btn primary" id="addBtn">＋ Новая запись</button>
-    <button class="btn" id="aiBtn">✦ ИИ-помощник</button>
+    <button class="btn" id="aiBtn">✦ AI-центр</button>
     <button class="btn icon" id="themeBtn" title="Сменить тему" aria-label="Сменить тему">☼</button>
     <button class="btn icon" id="settingsBtn" title="Настройки" aria-label="Настройки">⚙</button>
   </div>
@@ -158,30 +159,73 @@
 </section>
 
 
-<section class="workspace-section" id="plannerSection">
-  <div class="section-heading">
-    <div><span class="section-kicker">ПЛАНИРОВАНИЕ С УЧЁТОМ НАГРУЗКИ</span><h2>Умный учебный план</h2><p>Соберите реалистичный план на неделю с учётом сроков и уже занятых часов.</p></div>
-    <button class="btn" id="s7OpenAi">✦ Открыть ИИ-помощника</button>
+<section class="workspace-section ai-center" id="aiCenterSection">
+  <div class="section-heading ai-section-heading">
+    <div><span class="section-kicker">ИНТЕЛЛЕКТУАЛЬНОЕ УПРАВЛЕНИЕ УЧЁБОЙ</span><h2>AI-центр</h2><p>Оценки, сроки, подготовка и персональные рекомендации — в одном рабочем пространстве.</p></div>
+    <div class="ai-heading-actions"><span class="analytics-live" id="aiCloudBadge"><i></i> Данные синхронизируются</span><button class="btn primary" type="button" data-ai-goto="chat">✦ Чат с ИИ</button></div>
   </div>
-  <div class="s7-layout">
-    <article class="s7-panel">
-      <h3>План на ближайшие 7 дней</h3>
-      <p class="s7-muted">Планировщик распределяет незавершённые задачи по свободным временным блокам. Сначала учитываются высокий приоритет и близкие сроки.</p>
-      <div class="s7-controls">
-        <label>Учебных блоков в день<select class="field" id="s7Blocks"><option value="1">1 блок</option><option value="2" selected>2 блока</option><option value="3">3 блока</option><option value="4">4 блока</option></select></label>
-        <label>Начало занятий<select class="field" id="s7Start"><option value="14">14:00</option><option value="15">15:00</option><option value="16" selected>16:00</option><option value="17">17:00</option><option value="18">18:00</option></select></label>
-      </div>
-      <div class="s7-panel-actions"><button class="btn primary" id="s7Generate">✦ Составить план</button><button class="btn" id="s7Apply" disabled>Добавить в календарь</button></div>
-      <div id="s7Plan" class="s7-plan-list"><div class="s7-empty">Нажмите «Составить план», чтобы распределить задачи по дням.</div></div>
-      <p class="s7-muted" style="margin-top:10px">План сначала показывается как предварительный. В календарь попадут только блоки, которые вы подтвердите кнопкой.</p>
-    </article>
-    <article class="s7-panel">
-      <h3>Персональные рекомендации</h3>
-      <p class="s7-muted">Подсказки формируются локально на основе задач, сроков, целей и оценок. Для этого не требуется API-ключ.</p>
-      <div id="s7Recommendations" class="s7-recommendations"><div class="s7-empty">Собираем данные ежедневника…</div></div>
-      <div class="s7-note" id="s7Summary">Добавьте задачи, цели и оценки, чтобы получить более точные рекомендации.</div>
-      <div class="s7-panel-actions"><button class="btn" id="s7Refresh">Обновить рекомендации</button></div>
-    </article>
+  <div class="ai-tabs" role="tablist" aria-label="Разделы AI-центра">
+    <button class="ai-tab active" id="aiTabOverview" type="button" role="tab" aria-selected="true" aria-controls="aiPanelOverview" data-ai-tab="overview">Обзор</button>
+    <button class="ai-tab" id="aiTabGrades" type="button" role="tab" aria-selected="false" aria-controls="aiPanelGrades" data-ai-tab="grades">Оценки</button>
+    <button class="ai-tab" id="aiTabTasks" type="button" role="tab" aria-selected="false" aria-controls="aiPanelTasks" data-ai-tab="tasks">Задачи <span class="ai-tab-badge" id="aiTasksTabBadge" hidden></span></button>
+    <button class="ai-tab" id="aiTabPlan" type="button" role="tab" aria-selected="false" aria-controls="aiPanelPlan" data-ai-tab="plan">Подготовка</button>
+    <button class="ai-tab" id="aiTabRecommendations" type="button" role="tab" aria-selected="false" aria-controls="aiPanelRecommendations" data-ai-tab="recommendations">Рекомендации <span class="ai-tab-badge" id="aiRecommendationsTabBadge" hidden></span></button>
+    <button class="ai-tab" id="aiTabJournal" type="button" role="tab" aria-selected="false" aria-controls="aiPanelJournal" data-ai-tab="journal">Журнал</button>
+    <button class="ai-tab" id="aiTabChat" type="button" role="tab" aria-selected="false" aria-controls="aiPanelChat" data-ai-tab="chat">Чат</button>
+  </div>
+  <div class="ai-panel" id="aiPanelOverview" role="tabpanel" aria-labelledby="aiTabOverview" data-ai-panel="overview"><div class="ai-loading">Собираем картину учёбы…</div></div>
+  <div class="ai-panel" id="aiPanelGrades" role="tabpanel" aria-labelledby="aiTabGrades" data-ai-panel="grades" hidden></div>
+  <div class="ai-panel" id="aiPanelTasks" role="tabpanel" aria-labelledby="aiTabTasks" data-ai-panel="tasks" hidden></div>
+  <div class="ai-panel" id="aiPanelPlan" role="tabpanel" aria-labelledby="aiTabPlan" data-ai-panel="plan" hidden>
+    <div class="ai-plan-layout">
+      <article class="ai-card">
+        <div class="ai-card-head"><div><span class="ai-eyebrow">ПЕРСОНАЛЬНЫЙ РЕЖИМ</span><h3>Настройки подготовки</h3></div><span class="ai-pill">7 дней</span></div>
+        <p class="ai-muted">Укажите реалистичный объём учёбы. Планировщик распределит блоки по свободным часам, учитывая пары, события календаря, дедлайны, экзамены и слабые предметы.</p>
+        <div class="ai-form-grid">
+          <label class="ai-field">Часов в неделю<input class="field" id="aiWeeklyHours" type="number" min="1" max="40" step="0.5" inputmode="decimal"></label>
+          <label class="ai-field">Блоков в день<select class="field" id="aiBlocksPerDay"><option value="1">1 блок</option><option value="2">2 блока</option><option value="3">3 блока</option><option value="4">4 блока</option></select></label>
+          <label class="ai-field">Длительность блока<select class="field" id="aiSessionMinutes"><option value="25">25 минут</option><option value="45">45 минут</option><option value="60">60 минут</option></select></label>
+          <label class="ai-field">Начало занятий<select class="field" id="aiStartHour"><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option></select></label>
+        </div>
+        <div class="ai-plan-actions"><button class="btn primary" id="aiGeneratePlan" type="button">✦ Составить план</button><button class="btn" id="aiApplyPlan" type="button" disabled>Добавить в календарь</button><button class="btn danger" id="aiClearPlan" type="button" disabled>Очистить план</button></div>
+        <p class="ai-hint">Повторная сборка обновляет связанные AI-блоки в календаре и убирает лишние. Ручные события не затрагиваются.</p>
+      </article>
+      <article class="ai-card">
+        <div class="ai-card-head"><div><span class="ai-eyebrow">БЛИЖАЙШИЕ 7 ДНЕЙ</span><h3>План подготовки</h3></div><span class="ai-pill warn" id="aiPlanProgress">0%</span></div>
+        <p class="ai-muted" id="aiPlanMeta">План ещё не составлен. Нажмите «Составить план» — AI-центр распределит подготовку по свободным часам.</p>
+        <div class="ai-plan-list" id="aiPlanList"><div class="ai-empty"><b>План пока пуст</b>Задачи с близкими сроками, экзамены и слабые предметы автоматически попадут в расписание подготовки.</div></div>
+      </article>
+    </div>
+  </div>
+  <div class="ai-panel" id="aiPanelRecommendations" role="tabpanel" aria-labelledby="aiTabRecommendations" data-ai-panel="recommendations" hidden>
+    <div class="ai-card">
+      <div class="ai-card-head"><div><span class="ai-eyebrow">ПЕРСОНАЛЬНО</span><h3>Что сделать дальше</h3></div><div class="ai-card-actions"><button class="btn" id="aiRestoreRecommendations" type="button" hidden>Вернуть скрытые</button><button class="btn" id="aiRefreshRecommendations" type="button">Обновить</button></div></div>
+      <p class="ai-muted">Рекомендации строятся локально на основе оценок, сроков, плана, экзаменов и состояния журнала TOP Academy. API-ключ для этого не нужен.</p>
+      <div class="ai-recommendations" id="aiRecommendations"><div class="ai-empty">Собираем персональные рекомендации…</div></div>
+    </div>
+  </div>
+  <div class="ai-panel" id="aiPanelJournal" role="tabpanel" aria-labelledby="aiTabJournal" data-ai-panel="journal" hidden><div id="aiJournal"><div class="ai-card"><div class="ai-empty">Проверяем состояние журнала TOP Academy…</div></div></div></div>
+  <div class="ai-panel" id="aiPanelChat" role="tabpanel" aria-labelledby="aiTabChat" data-ai-panel="chat" hidden>
+    <div class="ai-chat-layout">
+      <article class="ai-card ai-chat-card">
+        <div class="ai-card-head"><div><span class="ai-eyebrow">ДИАЛОГ С ПОМОЩНИКОМ</span><h3>Чат с ИИ</h3></div><span class="ai-pill" id="aiChatMode">Локальный анализ</span></div>
+        <div class="ai-chat-tools"><button class="btn" id="analyzeBtn" type="button">Анализ нагрузки</button><button class="btn" id="smartAddBtn" type="button">Умное добавление</button></div>
+        <div class="chat" id="chat" aria-live="polite"><div class="message bot">Привет! Я AI-помощник Student Diary Pro. Я вижу ваши оценки, задачи, сроки, план подготовки и журнал TOP Academy. Спросите, что делать сегодня, попросите разобрать оценки или составить план на неделю.</div></div>
+        <form class="chat-input" id="chatForm"><input class="field" id="chatInput" placeholder="Спросите об оценках, сроках или плане…" autocomplete="off"><button class="btn primary" type="submit">Отправить</button></form>
+        <p class="hint">Локальный анализ работает без API-ключа. Свободный диалог с GPT подключается в настройках. Ответы ИИ могут содержать ошибки — проверяйте важное.</p>
+      </article>
+      <aside class="ai-card ai-chat-side">
+        <h3>Быстрые вопросы</h3>
+        <div class="ai-prompt-chips">
+          <button class="ai-chip" type="button" data-ai-prompt="Проанализируй оценки">📊 Проанализируй оценки</button>
+          <button class="ai-chip" type="button" data-ai-prompt="Что делать сегодня?">⚡ Что делать сегодня?</button>
+          <button class="ai-chip" type="button" data-ai-prompt="Составь план на неделю">🗓 Составь план на неделю</button>
+          <button class="ai-chip" type="button" data-ai-prompt="Какие задачи просрочены?">⏰ Просроченные задачи</button>
+          <button class="ai-chip" type="button" data-ai-prompt="Как дела с журналом?">◈ Статус журнала TOP Academy</button>
+        </div>
+        <div class="ai-note">AI-центр анализирует данные локально и не отправляет их в облако без вашего запроса. Для свободного диалога с GPT добавьте ключ OpenAI в настройках.</div>
+      </aside>
+    </div>
   </div>
 </section>
 
@@ -384,14 +428,6 @@
   <div class="form-row"><label for="apiKey">Ключ OpenAI API</label><input class="field" type="password" id="apiKey" autocomplete="off" placeholder="sk-…"><div class="hint">Ключ используется браузером для прямого обращения к API. Не вводите ключ на общедоступном устройстве: он хранится локально в браузере. Для публичного сайта нужен защищённый сервер-посредник.</div></div>
   <div class="form-row"><label for="model">Модель</label><select class="field" id="model"><option value="gpt-4o-mini">gpt-4o-mini</option><option value="gpt-4o">gpt-4o</option></select></div>
   <div class="modal-actions"><button class="btn danger" id="clearBtn">Удалить все данные</button><button class="btn primary" id="saveSettings">Сохранить настройки</button></div>
-</section></div>
-
-<div class="overlay" id="aiModal" role="dialog" aria-modal="true" aria-labelledby="aiTitle"><section class="modal wide">
-  <div class="modal-head"><h2 id="aiTitle">✦ ИИ-помощник</h2><button class="close" data-close="aiModal" aria-label="Закрыть">×</button></div>
-  <div class="actions" style="margin-bottom:12px"><button class="btn" id="analyzeBtn">Анализ нагрузки</button><button class="btn" id="smartAddBtn">Умное добавление</button></div>
-  <div class="chat" id="chat" aria-live="polite"><div class="message bot">Привет! Я могу помочь разобраться с расписанием, оценить нагрузку и составить план подготовки.</div></div>
-  <form class="chat-input" id="chatForm"><input class="field" id="chatInput" placeholder="Напишите вопрос…" autocomplete="off"><button class="btn primary" type="submit">Отправить</button></form>
-  <p class="hint">Ответы ИИ могут содержать ошибки — проверяйте важную информацию.</p>
 </section></div>
 
 <div class="overlay" id="logModal" role="dialog" aria-modal="true" aria-labelledby="logTitle"><section class="modal">

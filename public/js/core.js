@@ -111,6 +111,10 @@ const safeText=(v)=>escapeHTML(String(v??''));
 
 function taskDate(v){if(!v)return 'Без срока';const d=new Date(v+'T12:00:00');return Number.isNaN(d.getTime())?'Без срока':new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'}).format(d);}
 
+function localDayKey(value=new Date()){const d=new Date(value);if(Number.isNaN(d.getTime()))return '';return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+
+function isTaskOverdue(task,today=localDayKey()){return Boolean(task&&task.status!=='done'&&task.due&&String(task.due)<today);}
+
 const EVENTS_PREVIEW_LIMIT=4,GRADES_PREVIEW_LIMIT=6,TASKS_PREVIEW_LIMIT=4;
 
 const TASK_STATUS_ORDER=['todo','doing','done'];

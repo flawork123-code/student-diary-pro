@@ -10,21 +10,21 @@ render=function(){baseRender();if($('calendarGrid')){renderCalendar();renderAnal
 
 const s8OriginalPersist=persist;
 
-persist=function(){s8OriginalPersist();s8ScheduleSnapshot();s8Refresh();};
+persist=function(){s8OriginalPersist();s8ScheduleSnapshot();s8Refresh();if(typeof aiRender==='function')aiRender();};
 
 const s8OriginalPersistStage4=persistStage4;
 
-persistStage4=function(){s8OriginalPersistStage4();s8ScheduleSnapshot();s8Refresh();};
+persistStage4=function(){s8OriginalPersistStage4();s8ScheduleSnapshot();s8Refresh();if(typeof aiRender==='function')aiRender();};
 
 function s12RefreshAll(){s12InitProfile();s12RenderAnalytics();s12RenderPlanner();s12RenderAchievements();}
 
 const s12OriginalRenderAll=renderAll;
 
-renderAll=function(){s12OriginalRenderAll();s12RefreshAll();};
+renderAll=function(){s12OriginalRenderAll();s12RefreshAll();if(typeof aiRender==='function')aiRender();};
 
 const s12OriginalPersist=persist;
 
-persist=function(){s12OriginalPersist();s12QueueSync();};
+persist=function(){s12OriginalPersist();s12QueueSync();if(typeof aiRender==='function')aiRender();};
 
 renderGrades();
 
@@ -40,8 +40,6 @@ s6RenderInsights();
 
 s6CheckReminders();
 
-s7Recommendations();
-
 s8Refresh();
 
 if(!stateGet(S8_BACKUP_KEY))s8Snapshot(true);
@@ -53,5 +51,7 @@ s9RefreshSession();
 taRender();
 
 s12RefreshAll();
+
+aiRender();
 
 setInterval(()=>{const active=document.activeElement;if(!['search','eventTitle','eventDesc','chatInput'].includes(active?.id))render();},60000);
